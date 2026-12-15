@@ -5068,6 +5068,11 @@ class AppState extends ChangeNotifier {
     return source;
   }
 
+  String albumFavoriteError(Object error) {
+    if (error is SourceError && error.reason.isNotEmpty) return error.reason;
+    return L.appleAlbumFavoriteUnconfirmed;
+  }
+
   Future<bool> readAlbumFavorite(String appAlbumId) async {
     final source = albumFavoriteSource(appAlbumId);
     if (source == null) throw StateError(L.stateLoadFailed);
@@ -5121,7 +5126,10 @@ class AppState extends ChangeNotifier {
       identical(_favoriteListSource, _currentFavoriteAlbumSource) &&
       _favoriteListAccount == cacheSpace(sourceId);
   bool get favoriteAlbumsOnly => _sameFavoriteList && _favoriteOnly;
-  bool get favoriteAlbumsLoading => _sameFavoriteList && _favoriteListBusy;
+  bool get favoriteAlbumsLoading =>
+      supportsFavoriteAlbumFilter &&
+      ((_libraries[sourceId]?.loading.contains('albums') ?? false) ||
+       (_sameFavoriteList && _favoriteListBusy));
 
   Future<void> toggleFavoriteAlbumsOnly() async {
     final source = _currentFavoriteAlbumSource;
@@ -5150,7 +5158,12 @@ class AppState extends ChangeNotifier {
     _favoriteListBusy = true;
     notifyListeners();
     try {
-      final value = await source.raw(appleFavoriteListOp);
+      final prefix = '@${source.id}/';
+      final ids = [
+        for (final album in _libraries[source.id]?.albums ?? const <Album>[])
+          if (album.id.startsWith(prefix)) album.id.substring(prefix.length),
+      ];
+      final value = await source.raw(appleFavoriteListOp, {'ids': ids});
       if (generation != _favoriteListGeneration || !_sameFavoriteList) return;
       if (value is! List) throw StateError(L.stateLoadFailed);
       _favoriteLibraryAlbumIds = {
@@ -5159,9 +5172,9 @@ class AppState extends ChangeNotifier {
       };
       if (enable) _favoriteOnly = true;
       _albumOrderInput = null;
-    } catch (_) {
+    } catch (e) {
       if (enable && generation == _favoriteListGeneration && _sameFavoriteList) {
-        showToast(L.appleAlbumFavoriteUnconfirmed);
+        showToast(albumFavoriteError(e));
       }
     } finally {
       if (generation == _favoriteListGeneration) {

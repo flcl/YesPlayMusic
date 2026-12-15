@@ -43,7 +43,7 @@ export const personalClient = () => ({
     expect(await runtime.load(), containsAll(['existing', appleFavoriteStatusOp, appleFavoriteListOp]));
     expect(await runtime.call('existing'), 7);
     expect(await runtime.call(appleFavoriteStatusOp, {'id': 'l.alpha'}), isTrue);
-    expect(await runtime.call(appleFavoriteListOp), ['l.alpha']);
+    expect(await runtime.call(appleFavoriteListOp, {'ids': ['l.alpha']}), ['l.alpha']);
     expect(File(p.join(dir.path, appleFavoriteModule)).existsSync(), isFalse);
   });
 }

@@ -35,7 +35,7 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
     try {
       state = await widget.app.readAlbumFavorite(widget.albumId);
     } catch (_) {
-      // Leave it unknown. The button offers a read-only retry.
+      // Leave it unknown. The button can only add, not undo, until readback.
     }
     if (!mounted) return;
     setState(() {
@@ -48,16 +48,16 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
     if (_busy) return;
     final previous = _favorite;
     setState(() => _busy = true);
-    if (previous == null) {
-      await _load();
-      return;
-    }
     try {
-      final confirmed = await widget.app.writeAlbumFavorite(widget.albumId, !previous);
+      // From unknown status the only safe operation is idempotent add.
+      final confirmed = await widget.app.writeAlbumFavorite(
+        widget.albumId,
+        previous != true,
+      );
       if (mounted) setState(() => _favorite = confirmed);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        showToast(context.l10n.appleAlbumFavoriteUnconfirmed);
+        showToast(widget.app.albumFavoriteError(e));
         // A write can succeed even when read-back fails. Re-read rather than
         // presenting the previous value as certain.
         await _load();
@@ -75,7 +75,7 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
         : switch (_favorite) {
             true => l.appleAlbumUnfavorite,
             false => l.appleAlbumFavorite,
-            null => l.appleAlbumFavoriteUnconfirmed,
+            null => l.appleAlbumFavorite,
           };
     return Semantics(
       button: true,

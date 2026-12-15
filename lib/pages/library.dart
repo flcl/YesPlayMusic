@@ -87,15 +87,16 @@ class LibraryPage extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (app.supportsFavoriteAlbumFilter) ...[
-                Btn(
-                  label: app.favoriteAlbumsLoading
-                      ? context.l10n.stateLoadingShort
-                      : context.l10n.appleAlbumsFavoritesOnly,
-                  iconWidget: tx(app.favoriteAlbumsOnly ? '★' : '☆', 14),
-                  enabled: !app.favoriteAlbumsLoading,
-                  onTap: app.toggleFavoriteAlbumsOnly,
+                TextTabs(
+                  labels: [
+                    app.favoriteAlbumsLoading
+                        ? context.l10n.stateLoadingShort
+                        : context.l10n.appleAlbumsFavoritesOnly,
+                  ],
+                  selected: app.favoriteAlbumsOnly ? 0 : -1,
+                  onChanged: (_) => app.toggleFavoriteAlbumsOnly(),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 20),
               ],
               TextTabs(
                 labels: [
