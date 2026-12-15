@@ -192,6 +192,45 @@ class Album {
   );
 }
 
+enum LibraryAlbumSort {
+  title,
+  released,
+  added;
+
+  static LibraryAlbumSort fromPreference(Object? value) =>
+      values.where((sort) => sort.name == value).firstOrNull ?? released;
+}
+
+List<Album> sortedLibraryAlbums(
+  Iterable<Album> albums,
+  LibraryAlbumSort sort,
+) {
+  final list = List<Album>.of(albums);
+  if (sort == LibraryAlbumSort.title) {
+    sortByPinyin(list, (album) => album.title);
+  } else {
+    DateTime? date(Album album) => sort == LibraryAlbumSort.added
+        ? album.added
+        : album.released ?? (album.year > 0 ? DateTime(album.year) : null);
+    final dates = [for (final album in list) date(album)];
+    final order = List<int>.generate(list.length, (i) => i);
+    order.sort((i, j) {
+      final x = dates[i], y = dates[j];
+      if (x != null && y != null) {
+        final c = y.compareTo(x);
+        if (c != 0) return c;
+      } else if (x != null) {
+        return -1;
+      } else if (y != null) {
+        return 1;
+      }
+      return i.compareTo(j);
+    });
+    return List.unmodifiable(order.map((i) => list[i]));
+  }
+  return List.unmodifiable(list);
+}
+
 // ───────────── Library · Songs ─────────────
 
 class SongRow {

@@ -87,7 +87,7 @@ class _AlbumPageState extends State<AlbumPage> {
         ),
       );
     }
-    final saved = app.savedAlbums.contains(al.id);
+    final saved = app.isAlbumSaved(al);
     final kind = al.kind.isEmpty ? l.albumKindAlbum : al.kind;
     final rows = [
       for (final t in app.albumTracks(al.id) ?? const <Track>[]) (t, ''),

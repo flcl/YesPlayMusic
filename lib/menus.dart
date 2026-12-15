@@ -222,7 +222,7 @@ MenuSpec albumMenu(BuildContext context, Album al) {
   final src = al.id.startsWith('@') && i > 1
       ? app.sources[al.id.substring(1, i)]
       : null;
-  final saved = app.savedAlbums.contains(al.id);
+  final saved = app.isAlbumSaved(al);
   return MenuSpec(
     title: al.title,
     subtitle: al.artist,

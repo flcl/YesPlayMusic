@@ -222,7 +222,7 @@ class _CoverflowPageState extends State<CoverflowPage>
     final lib = app.library;
     final Object? src = lib == null
         ? null
-        : [lib.tracks, lib.albums, lib.playlists, lib.artists][_tab];
+        : [lib.tracks, app.orderedLibraryAlbums(lib.albums), lib.playlists, lib.artists][_tab];
     if (_itemsTab == _tab &&
         identical(src, _itemsSrc) &&
         _itemsLocale == locale) {
@@ -246,7 +246,7 @@ class _CoverflowPageState extends State<CoverflowPage>
           ),
       ],
       1 => [
-        for (final a in lib.albums)
+        for (final a in app.orderedLibraryAlbums(lib.albums))
           _Item(
             title: a.title,
             sub: a.artist,
@@ -602,6 +602,37 @@ class _CoverflowPageState extends State<CoverflowPage>
                     ),
                   ),
                 ),
+                if (_tab == 1 && lib != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 76,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final (i, label) in [
+                              l.sortTitleAZ,
+                              l.sortReleaseDate,
+                              l.sortAddedTime,
+                            ].indexed) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              CoverPill(
+                                label: label,
+                                active: app.albumSort.index == i,
+                                onTap: () {
+                                  setState(() => _placed = false);
+                                  app.setAlbumSort(LibraryAlbumSort.values[i]);
+                                },
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 // Title and artist below the cover
                 if (cur != null)
                   Positioned(

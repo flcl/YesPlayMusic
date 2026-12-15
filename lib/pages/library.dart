@@ -84,9 +84,13 @@ class LibraryPage extends StatelessWidget {
         default:
           body = const _AlbumsBody();
           right = TextTabs(
-            labels: [context.l10n.sortTitleAZ, context.l10n.sortReleaseDate],
-            selected: app.shelfSort,
-            onChanged: (i) => app.update(() => app.shelfSort = i),
+            labels: [
+              context.l10n.sortTitleAZ,
+              context.l10n.sortReleaseDate,
+              context.l10n.sortAddedTime,
+            ],
+            selected: app.albumSort.index,
+            onChanged: (i) => app.setAlbumSort(LibraryAlbumSort.values[i]),
           );
       }
     }
@@ -336,13 +340,6 @@ String _releasedText(Album a) {
   return y > 0 ? '$y' : '';
 }
 
-/// Release time as a comparable number: the date if known, the start of the year if only the year, otherwise null.
-double? _releasedAt(Album a) {
-  final d = a.released;
-  if (d != null) return d.year + (d.month - 1) / 12 + (d.day - 1) / 365;
-  return a.year > 0 ? a.year.toDouble() : null;
-}
-
 class _ShelfTimelineData {
   const _ShelfTimelineData({required this.positions, required this.marks});
 
@@ -381,37 +378,11 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   /// How far to drag (design pixels) per record, same as Coverflow.
   static const _dragPx = 115.0;
 
-  List<Album>? _orderInput;
-  int _orderSort = -1;
-  List<Album> _ordered = const [];
   List<Album>? _geometryInput;
   ShelfGeometry? _geometry;
   List<Album>? _timelineInput;
-  int _timelineSort = -1;
+  LibraryAlbumSort? _timelineSort;
   _ShelfTimelineData? _timelineData;
-
-  List<Album> _order(List<Album> input, int sort) {
-    // Library lists are immutable snapshots replaced as a whole, so identity
-    // is a complete invalidation key for their contents.
-    if (identical(input, _orderInput) && sort == _orderSort) return _ordered;
-    final list = List.of(input);
-    if (sort == 0) {
-      sortByPinyin(list, (a) => a.title);
-    } else {
-      // Release time: newest on the far left, unknown last, keeping their original order
-      final at = {for (final (i, a) in list.indexed) a: i};
-      list.sort((a, b) {
-        final x = _releasedAt(a), y = _releasedAt(b);
-        if (x != null && y != null && x != y) return y.compareTo(x);
-        if (x != null && y == null) return -1;
-        if (x == null && y != null) return 1;
-        return at[a]!.compareTo(at[b]!);
-      });
-    }
-    _orderInput = input;
-    _orderSort = sort;
-    return _ordered = List.unmodifiable(list);
-  }
 
   ShelfGeometry _geometryFor(List<Album> list) {
     if (!identical(list, _geometryInput) || _geometry == null) {
@@ -421,7 +392,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     return _geometry!;
   }
 
-  _ShelfTimelineData _timelineDataFor(List<Album> list, int sort) {
+  _ShelfTimelineData _timelineDataFor(List<Album> list, LibraryAlbumSort sort) {
     final cached = _timelineData;
     if (cached != null &&
         identical(list, _timelineInput) &&
@@ -432,14 +403,16 @@ class _AlbumsBodyState extends State<_AlbumsBody>
       for (var i = 0; i < list.length; i++) i.toDouble(),
     ]);
     final marks = <(int, String, int)>[];
-    if (sort == 0) {
+    if (sort == LibraryAlbumSort.title) {
       final seen = <String>{};
       for (final (i, a) in list.indexed) {
         final initial = sortInitial(a.title);
         if (seen.add(initial)) marks.add((i, initial, 0));
       }
     } else {
-      int yearOf(Album a) => a.released?.year ?? a.year;
+      int yearOf(Album a) => sort == LibraryAlbumSort.added
+          ? (a.added?.year ?? 0)
+          : (a.released?.year ?? a.year);
       for (final (i, a) in list.indexed) {
         final y = yearOf(a);
         if (y <= 0 || (i > 0 && yearOf(list[i - 1]) == y)) continue;
@@ -480,7 +453,7 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final list = _order(_shelf(app), app.shelfSort);
+    final list = app.orderedLibraryAlbums(_shelf(app));
     final empty = _emptyState(
       context,
       app,
@@ -678,10 +651,10 @@ class _AlbumsBodyState extends State<_AlbumsBody>
   /// sorted by title: spread evenly in shelf order, with initials below (final · spine timeline D′).
   Widget _timeline(List<Album> list, int sel) {
     void pick(int i) => _goTo(list, i);
-    final sort = context.appRead.shelfSort;
+    final sort = context.appRead.albumSort;
     final data = _timelineDataFor(list, sort);
     final positions = data.positions;
-    if (sort == 0) {
+    if (sort == LibraryAlbumSort.title) {
       final cur = sortInitial(list[sel].title);
       final marks = <TickMark>[
         for (final (i, text, level) in data.marks)
@@ -699,7 +672,9 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     }
     // Release time: one slot per record like the shelf, newest on the left, so decades of span don't bunch up at one end.
     // Below, label the year at the first record of each year; when space is short, prefer whole decades, then half decades.
-    int yearOf(Album a) => a.released?.year ?? a.year;
+    int yearOf(Album a) => sort == LibraryAlbumSort.added
+          ? (a.added?.year ?? 0)
+          : (a.released?.year ?? a.year);
     final cur = yearOf(list[sel]);
     final marks = <TickMark>[
       for (final (i, text, level) in data.marks)
@@ -711,9 +686,10 @@ class _AlbumsBodyState extends State<_AlbumsBody>
         ),
     ];
     String when(double _, int i) {
-      final a = list[i], d = a.released;
+      final a = list[i];
+      final d = sort == LibraryAlbumSort.added ? a.added : a.released;
       if (d != null) return '${d.year}.${d.month.toString().padLeft(2, '0')}';
-      return a.year > 0 ? '${a.year}' : a.title;
+      return yearOf(a) > 0 ? '${yearOf(a)}' : a.title;
     }
 
     return _Timeline(

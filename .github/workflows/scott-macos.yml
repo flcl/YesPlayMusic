@@ -1,0 +1,44 @@
+name: YesPlayMusic Custom for Mac
+
+on:
+  push:
+    branches: [scott/album-library]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scott-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: scripts/build-macos.sh arm64
+      - run: scripts/check-macos-sdk.sh build/macos/packages/arm64/YesPlayMusic.app
+      - name: Package Apple Silicon app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/packages/arm64/YesPlayMusic.app YesPlayMusic-Custom-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YesPlayMusic-Custom-macOS-arm64
+          path: YesPlayMusic-Custom-macOS-arm64.zip
+          compression-level: 0
+          if-no-files-found: error

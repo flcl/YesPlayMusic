@@ -183,7 +183,7 @@ void main() {
     final app = _LibraryApp();
     addTearDown(app.dispose);
     app.library.albums = albums;
-    app.shelfSort = 0; // Title A–Z
+    app.setAlbumSort(LibraryAlbumSort.title);
     app.shelfId = '3'; // Center on 范特西 so all 5 records are on screen
 
     await tester.pumpWidget(

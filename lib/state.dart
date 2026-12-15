@@ -4995,12 +4995,52 @@ class AppState extends ChangeNotifier {
   final scrollMemory = ScrollRestorationStore();
 
   String shelfId = '';
-  int shelfSort = 1;
+  LibraryAlbumSort _albumSort =
+      LibraryAlbumSort.fromPreference(_prefs()['albumSort']);
+  LibraryAlbumSort get albumSort => _albumSort;
+
+  void setAlbumSort(LibraryAlbumSort sort) {
+    if (_albumSort == sort) return;
+    _albumSort = sort;
+    _savePrefs({'albumSort': sort.name});
+    notifyListeners();
+  }
+
+  List<Album>? _albumOrderInput;
+  LibraryAlbumSort? _albumOrderMode;
+  List<Album> _albumOrder = const [];
+
+  List<Album> orderedLibraryAlbums(List<Album> albums) {
+    if (!identical(albums, _albumOrderInput) || _albumOrderMode != albumSort) {
+      _albumOrderInput = albums;
+      _albumOrderMode = albumSort;
+      _albumOrder = sortedLibraryAlbums(albums, albumSort);
+    }
+    return _albumOrder;
+  }
   LibrarySongSort songSort = LibrarySongSort.added;
   bool songSortDescending = false;
 
   /// Saved albums (ids as used by [albumOf]).
   final Set<String> savedAlbums = {};
+  final Map<String, bool> _albumSavePending = {};
+
+  /// A streaming source's saved-albums list is proof of library membership,
+  /// even when its album details endpoint omits or misreports the saved flag.
+  bool isAlbumSaved(Album album) {
+    final id = album.id;
+    final pending = _albumSavePending[id];
+    if (pending != null) return pending;
+    final slash = id.indexOf('/');
+    if (id.startsWith('@') && slash > 1) {
+      final source = sources[id.substring(1, slash)];
+      if (source != null &&
+          _streamingLibrary(source)?.albums.any((a) => a.id == id) == true) {
+        return true;
+      }
+    }
+    return savedAlbums.contains(id);
+  }
 
   /// Saved playlists (keys from [playlistKey]).
   final Set<String> savedPlaylists = {};
@@ -5079,29 +5119,37 @@ class AppState extends ChangeNotifier {
 
   /// Saves / unsaves an album; plugin albums sync to the source and revert if the source errors.
   Future<void> toggleSaveAlbum(Album al) async {
-    final on = !savedAlbums.contains(al.id);
+    if (_albumSavePending.containsKey(al.id)) return;
+    final on = !isAlbumSaved(al);
     void set(bool v) => v ? savedAlbums.add(al.id) : savedAlbums.remove(al.id);
-    set(on);
-    notifyListeners();
     final i = al.id.indexOf('/');
     if (al.id.startsWith('@') && i > 1) {
       final s = sources[al.id.substring(1, i)];
       if (s != null && s.can(Op.saveAlbum)) {
+        _albumSavePending[al.id] = on;
+        notifyListeners();
         try {
           await s.saveAlbum(al.id.substring(i + 1), on);
+          set(on);
           _libraryAlbum(s, al, on);
         } catch (e) {
-          set(!on);
-          notifyListeners();
           showToast(
             e is SourceError && e.reason.isNotEmpty
                 ? e.reason
                 : (on ? L.toastSaveAlbumFailed : L.toastUnsaveAlbumFailed),
           );
           return;
+        } finally {
+          _albumSavePending.remove(al.id);
+          notifyListeners();
         }
+      } else {
+        set(on);
       }
+    } else {
+      set(on);
     }
+    notifyListeners();
     showToast(on ? L.toastAlbumSaved(al.title) : L.toastAlbumUnsaved);
   }
 
