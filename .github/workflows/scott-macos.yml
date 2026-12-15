@@ -54,18 +54,7 @@ jobs:
           version=$(vtool -show-build-version "$app/Contents/MacOS/YesPlayMusic")
           printf '%s\n' "$version"
           grep -Eq '^ *sdk (26|27)(\.|$)' <<< "$version"
-          grep -Eq '^ *minos 12\.0(\.0)?
-      - name: Package Apple Silicon app
-        run: |
-          ditto -c -k --sequesterRsrc --keepParent \
-            build/macos/packages/arm64/YesPlayMusic.app YesPlayMusic-Custom-macOS-arm64.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: YesPlayMusic-Custom-macOS-arm64
-          path: YesPlayMusic-Custom-macOS-arm64.zip
-          compression-level: 0
-          if-no-files-found: error
- <<< "$version"
+          grep -Eq '^ *minos 12\.0(\.0)?$' <<< "$version"
       - name: Package Apple Silicon app
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
