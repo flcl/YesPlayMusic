@@ -2085,13 +2085,13 @@ class AppState extends ChangeNotifier {
           field: whole ? 'albums' : null,
           parse: album,
           show: (items) => lib.albums = items,
-        ).then((_) {
+        ).then((_) async {
           if (stale()) return;
           if (sourceId == s.id &&
               (path.startsWith('/library') || path.startsWith('/coverflow'))) {
             _warmFavoriteLibrary();
           }
-          return _fillReleased(s, lib, stale);
+          await _fillReleased(s, lib, stale);
         }),
       if (s.can(Op.playlists))
         snap(
