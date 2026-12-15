@@ -8,9 +8,10 @@ import 'pages_smoke_test.dart' show prepareEnv;
 
 class _StreamingSource extends Source {
   @override
-  final info = const m.SourceInfo(id: 'test-stream', name: 'Test stream');
+  m.SourceInfo get info =>
+      const m.SourceInfo(id: 'test-stream', name: 'Test stream');
   @override
-  final ops = {Op.savedAlbums, Op.saveAlbum};
+  Set<String> get ops => const {Op.savedAlbums, Op.saveAlbum};
 
   final writes = <(String, bool)>[];
   bool failWrite = false;
@@ -29,12 +30,12 @@ class _StreamingSource extends Source {
 
 class _AppleMusicSource extends _StreamingSource {
   @override
-  final info = const m.SourceInfo(
+  m.SourceInfo get info => const m.SourceInfo(
     id: 'apple-music-catalog',
     name: 'Apple Music fixture',
   );
   @override
-  final ops = {Op.library, Op.saveAlbum};
+  Set<String> get ops => const {Op.library, Op.saveAlbum};
 
   @override
   Future<m.SearchResult> library(m.SearchKind kind, {int offset = 0}) async =>
