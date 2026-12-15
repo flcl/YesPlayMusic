@@ -4516,7 +4516,32 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Apple Music exports the full personal library, not savedAlbums. Limit
+  // this exception to its plugin so a whole collection isn't treated as a
+  // saved list for sources where the two concepts are different.
+  bool _hasAppleMusicAlbumLibrary(Source source) =>
+      source.id == 'apple-music-catalog' &&
+      source.can(Op.library) &&
+      source.can(Op.saveAlbum);
+
   void _libraryAlbum(Source s, Album al, bool on) {
+    if (_hasAppleMusicAlbumLibrary(s)) {
+      final lib = _libraries[s.id];
+      if (on) {
+        // Reload after saving: Apple returns a library ID, not the catalog ID
+        // used to add the album, so don't insert a synthetic catalog-ID row.
+        if (s.id == sourceId) {
+          reloadLibrary();
+        } else {
+          _libraries.remove(s.id);
+        }
+      } else if (lib != null) {
+        lib.albums = List.unmodifiable(lib.albums.where((a) => a.id != al.id));
+        lib.artists = _libraryArtists(s.id, lib, const []);
+        notifyListeners();
+      }
+      return;
+    }
     final lib = _streamingLibrary(s);
     if (lib == null) return;
     final rest = lib.albums.where((x) => x.id != al.id);
@@ -5034,9 +5059,11 @@ class AppState extends ChangeNotifier {
     final slash = id.indexOf('/');
     if (id.startsWith('@') && slash > 1) {
       final source = sources[id.substring(1, slash)];
-      if (source != null &&
-          _streamingLibrary(source)?.albums.any((a) => a.id == id) == true) {
-        return true;
+      if (source != null) {
+        final lib = _hasAppleMusicAlbumLibrary(source)
+            ? _libraries[source.id]
+            : _streamingLibrary(source);
+        if (lib?.albums.any((a) => a.id == id) == true) return true;
       }
     }
     return savedAlbums.contains(id);

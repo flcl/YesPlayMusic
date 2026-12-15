@@ -27,6 +27,24 @@ class _StreamingSource extends Source {
   }
 }
 
+class _AppleMusicSource extends _StreamingSource {
+  @override
+  final info = const m.SourceInfo(
+    id: 'apple-music-catalog',
+    name: 'Apple Music fixture',
+  );
+  @override
+  final ops = {Op.library, Op.saveAlbum};
+
+  @override
+  Future<m.SearchResult> library(m.SearchKind kind, {int offset = 0}) async =>
+      kind == m.SearchKind.albums && offset == 0
+          ? const m.SearchResult(albums: [
+              m.Album(id: 'l.album', name: 'Library album'),
+            ])
+          : const m.SearchResult();
+}
+
 void main() {
   setUpAll(prepareEnv);
 
@@ -81,6 +99,36 @@ void main() {
     expect(app.isAlbumSaved(album), isTrue);
     source.failWrite = false;
     await app.toggleSaveAlbum(album);
+    expect(app.isAlbumSaved(album), isFalse);
+    expect(lib.albums, isEmpty);
+  });
+
+  test('Apple Music full library supplies saved status even without details',
+      () async {
+    final app = AppState();
+    addTearDown(app.dispose);
+    final source = _AppleMusicSource();
+    app.sources.add(source);
+    app.setSource(source.id);
+    final lib = app.library!;
+    for (var i = 0; i < 30 && lib.albums.isEmpty; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    final album = lib.albums.single;
+    expect(app.isAlbumSaved(album), isTrue);
+    app.putAlbum(source.id, const m.AlbumPage(
+      album: m.Album(id: 'l.album', name: 'Library album', saved: false),
+      tracks: [],
+    ));
+    expect(app.isAlbumSaved(album), isTrue);
+    expect(source.writes, isEmpty);
+
+    source.failWrite = true;
+    await app.toggleSaveAlbum(album);
+    expect(app.isAlbumSaved(album), isTrue);
+    source.failWrite = false;
+    await app.toggleSaveAlbum(album);
+    expect(source.writes, [('l.album', false), ('l.album', false)]);
     expect(app.isAlbumSaved(album), isFalse);
     expect(lib.albums, isEmpty);
   });
