@@ -34,10 +34,8 @@ jobs:
       - run: flutter test
 
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 35
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +47,25 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: scripts/build-macos.sh arm64
-      - run: scripts/check-macos-sdk.sh build/macos/packages/arm64/YesPlayMusic.app
+      - name: Verify fallback SDK and deployment target
+        shell: bash
+        run: |
+          app="build/macos/packages/arm64/YesPlayMusic.app"
+          version=$(vtool -show-build-version "$app/Contents/MacOS/YesPlayMusic")
+          printf '%s\n' "$version"
+          grep -Eq '^ *sdk (26|27)(\.|$)' <<< "$version"
+          grep -Eq '^ *minos 12\.0(\.0)?
+      - name: Package Apple Silicon app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/packages/arm64/YesPlayMusic.app YesPlayMusic-Custom-macOS-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YesPlayMusic-Custom-macOS-arm64
+          path: YesPlayMusic-Custom-macOS-arm64.zip
+          compression-level: 0
+          if-no-files-found: error
+ <<< "$version"
       - name: Package Apple Silicon app
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
