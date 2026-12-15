@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../data.dart';
-import '../l10n/l10n.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
