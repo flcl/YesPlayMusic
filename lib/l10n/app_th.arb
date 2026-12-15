@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "วงจรชีวิต",
   "pluginDiagnosticsKindCall": "การเรียกใช้",
   "pluginDiagnosticsOk": "สำเร็จ",
-  "pluginDiagnosticsFailed": "ล้มเหลว"
+  "pluginDiagnosticsFailed": "ล้มเหลว",
+  "appleAlbumsFavoritesOnly": "เฉพาะรายการโปรด",
+  "appleAlbumsNoFavorites": "ไม่มีอัลบั้มโปรด",
+  "appleAlbumFavorite": "เพิ่มไปยังรายการโปรด",
+  "appleAlbumUnfavorite": "เอาออกจากรายการโปรด",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music ยังไม่ได้ยืนยันสถานะรายการโปรด",
+  "appleAlbumAddLibrary": "เพิ่มไปยังคลัง",
+  "appleAlbumRemoveLibrary": "เอาออกจากคลัง"
 }

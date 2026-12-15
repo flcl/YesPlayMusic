@@ -402,7 +402,7 @@ class _CoverflowPageState extends State<CoverflowPage>
       if (lib == null) return '0';
       final c = [
         lib.tracks.length,
-        lib.albums.length,
+        app.orderedLibraryAlbums(lib.albums).length,
         lib.playlists.length,
         lib.artists.length,
       ][i];
@@ -628,6 +628,17 @@ class _CoverflowPageState extends State<CoverflowPage>
                                 },
                               ),
                             ],
+                            if (app.supportsFavoriteAlbumFilter) ...[
+                              const SizedBox(width: 8),
+                              CoverPill(
+                                label: app.favoriteAlbumsLoading
+                                    ? l.stateLoadingShort
+                                    : l.appleAlbumsFavoritesOnly,
+                                active: app.favoriteAlbumsOnly,
+                                enabled: !app.favoriteAlbumsLoading,
+                                onTap: app.toggleFavoriteAlbumsOnly,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -725,7 +736,12 @@ class _CoverflowPageState extends State<CoverflowPage>
         (lib?.loading.contains(_parts[_tab]) ?? false)) {
       return tx(l.stateLoading, 15, w: w600, c: wa(0.6));
     }
-    return EmptyMessage(title: _empty(l)[_tab], onDark: true);
+    return EmptyMessage(
+      title: _tab == 1 && app.favoriteAlbumsOnly
+          ? l.appleAlbumsNoFavorites
+          : _empty(l)[_tab],
+      onDark: true,
+    );
   }
 
   /// A cover image; dark gray with an icon when there's no cover or it fails to load.

@@ -1556,5 +1556,19 @@
   "pluginDiagnosticsOk": "成功",
   "@pluginDiagnosticsOk": {"description": "Status label for a successful plugin operation call"},
   "pluginDiagnosticsFailed": "失败",
-  "@pluginDiagnosticsFailed": {"description": "Status label for a failed plugin operation call"}
+  "@pluginDiagnosticsFailed": {"description": "Status label for a failed plugin operation call"},
+  "appleAlbumsFavoritesOnly": "仅喜爱",
+  "@appleAlbumsFavoritesOnly": {"description":"Album filter that shows only Apple Music favorite albums"},
+  "appleAlbumsNoFavorites": "没有喜爱的专辑",
+  "@appleAlbumsNoFavorites": {"description":"Empty state for the Apple Music album favorites filter"},
+  "appleAlbumFavorite": "标记为喜爱",
+  "@appleAlbumFavorite": {"description":"Marks an album as an Apple Music Favorite"},
+  "appleAlbumUnfavorite": "撤销喜爱",
+  "@appleAlbumUnfavorite": {"description":"Removes the Apple Music Favorite mark from an album"},
+  "appleAlbumFavoriteUnconfirmed": "Apple Music 未确认喜爱状态",
+  "@appleAlbumFavoriteUnconfirmed": {"description":"Apple Music could not confirm the favorite state or a read is unavailable"},
+  "appleAlbumAddLibrary": "加入资料库",
+  "@appleAlbumAddLibrary": {"description":"Adds the album to the Apple Music library; not a Favorite"},
+  "appleAlbumRemoveLibrary": "从资料库移除",
+  "@appleAlbumRemoveLibrary": {"description":"Removes the album from the Apple Music library; not just the Favorite mark"}
 }

@@ -651,5 +651,12 @@
   "pluginDiagnosticsKindLifecycle": "Lebenszyklus",
   "pluginDiagnosticsKindCall": "Operationsaufruf",
   "pluginDiagnosticsOk": "Erfolgreich",
-  "pluginDiagnosticsFailed": "Fehlgeschlagen"
+  "pluginDiagnosticsFailed": "Fehlgeschlagen",
+  "appleAlbumsFavoritesOnly": "Nur Favoriten",
+  "appleAlbumsNoFavorites": "Keine Lieblingsalben",
+  "appleAlbumFavorite": "Album als Favorit markieren",
+  "appleAlbumUnfavorite": "Favorit entfernen",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music hat den Favoritenstatus nicht bestätigt",
+  "appleAlbumAddLibrary": "Zur Mediathek hinzufügen",
+  "appleAlbumRemoveLibrary": "Aus Mediathek entfernen"
 }

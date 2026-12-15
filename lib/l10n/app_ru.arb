@@ -651,5 +651,12 @@
   "pluginDiagnosticsKindLifecycle": "Жизненный цикл",
   "pluginDiagnosticsKindCall": "Вызов операции",
   "pluginDiagnosticsOk": "Успешно",
-  "pluginDiagnosticsFailed": "Ошибка"
+  "pluginDiagnosticsFailed": "Ошибка",
+  "appleAlbumsFavoritesOnly": "Только избранное",
+  "appleAlbumsNoFavorites": "Нет избранных альбомов",
+  "appleAlbumFavorite": "Добавить альбом в избранное",
+  "appleAlbumUnfavorite": "Убрать из избранного",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music не подтвердила статус избранного",
+  "appleAlbumAddLibrary": "Добавить в медиатеку",
+  "appleAlbumRemoveLibrary": "Убрать из медиатеки"
 }

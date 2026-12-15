@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "Levenscyclus",
   "pluginDiagnosticsKindCall": "Aanroep",
   "pluginDiagnosticsOk": "Geslaagd",
-  "pluginDiagnosticsFailed": "Mislukt"
+  "pluginDiagnosticsFailed": "Mislukt",
+  "appleAlbumsFavoritesOnly": "Alleen favorieten",
+  "appleAlbumsNoFavorites": "Geen favoriete albums",
+  "appleAlbumFavorite": "Voeg toe aan favorieten",
+  "appleAlbumUnfavorite": "Verwijder uit favorieten",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music heeft de favorietenstatus niet bevestigd",
+  "appleAlbumAddLibrary": "Voeg toe aan bibliotheek",
+  "appleAlbumRemoveLibrary": "Verwijder uit bibliotheek"
 }

@@ -10,6 +10,7 @@ import '../shell.dart' show MiniPlayer;
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'album_favorite_button.dart';
 import 'common.dart';
 import 'library.dart' show HeartSmall;
 
@@ -88,6 +89,7 @@ class _AlbumPageState extends State<AlbumPage> {
       );
     }
     final saved = app.isAlbumSaved(al);
+    final favoriteSource = app.albumFavoriteSource(al.id);
     final kind = al.kind.isEmpty ? l.albumKindAlbum : al.kind;
     final rows = [
       for (final t in app.albumTracks(al.id) ?? const <Track>[]) (t, ''),
@@ -195,11 +197,23 @@ class _AlbumPageState extends State<AlbumPage> {
                             ),
                             const SizedBox(width: 10),
                             RoundBtn(
-                              icon: saved ? 'heart-filled' : 'heart',
-                              tip: saved ? l.actionUnsave : l.actionSaveAlbum,
+                              icon: favoriteSource != null
+                                  ? (saved ? 'check' : 'plus')
+                                  : (saved ? 'heart-filled' : 'heart'),
+                              tip: favoriteSource != null
+                                  ? (saved ? l.appleAlbumRemoveLibrary : l.appleAlbumAddLibrary)
+                                  : (saved ? l.actionUnsave : l.actionSaveAlbum),
                               on: saved,
                               onTap: (_) => app.toggleSaveAlbum(al),
                             ),
+                            if (favoriteSource != null) ...[
+                              const SizedBox(width: 10),
+                              AlbumFavoriteButton(
+                                key: ValueKey((al.id, app.cacheSpace(favoriteSource.id), favoriteSource)),
+                                app: app,
+                                albumId: al.id,
+                              ),
+                            ],
                             const SizedBox(width: 10),
                             RoundBtn(
                               icon: 'more',

@@ -36,6 +36,7 @@ import 'plugin/diagnostics.dart';
 import 'plugin/installer.dart';
 import 'plugin/locale.dart';
 import 'plugin/manifest.dart';
+import 'plugin/apple_album_favorites.dart';
 import 'plugin/plugin_source.dart';
 import 'plugin/ui_controller.dart';
 import 'shortcut_config.dart';
@@ -5035,15 +5036,137 @@ class AppState extends ChangeNotifier {
   LibraryAlbumSort? _albumOrderMode;
   List<Album> _albumOrder = const [];
 
+  bool _albumOrderFavoritesOnly = false;
   List<Album> orderedLibraryAlbums(List<Album> albums) {
-    if (!identical(albums, _albumOrderInput) || _albumOrderMode != albumSort) {
+    final favoritesOnly = favoriteAlbumsOnly;
+    if (!identical(albums, _albumOrderInput) ||
+        _albumOrderMode != albumSort ||
+        _albumOrderFavoritesOnly != favoritesOnly) {
       _albumOrderInput = albums;
       _albumOrderMode = albumSort;
-      _albumOrder = sortedLibraryAlbums(albums, albumSort);
+      _albumOrderFavoritesOnly = favoritesOnly;
+      _albumOrder = sortedLibraryAlbums(
+        favoritesOnly
+            ? albums.where((a) => _favoriteLibraryAlbumIds.contains(a.id))
+            : albums,
+        albumSort,
+      );
     }
     return _albumOrder;
   }
   LibrarySongSort songSort = LibrarySongSort.added;
+
+  PluginSource? albumFavoriteSource(String appAlbumId) {
+    final split = appAlbumId.indexOf('/');
+    if (!appAlbumId.startsWith('@') || split <= 1) return null;
+    final source = sources[appAlbumId.substring(1, split)];
+    if (source is! PluginSource || !source.can(appleFavoriteStatusOp) ||
+        !source.can(appleFavoriteSetOp)) return null;
+    return source;
+  }
+
+  Future<bool> readAlbumFavorite(String appAlbumId) async {
+    final source = albumFavoriteSource(appAlbumId);
+    if (source == null) throw StateError(L.stateLoadFailed);
+    final result = await source.raw(appleFavoriteStatusOp, {
+      'id': appAlbumId.substring(appAlbumId.indexOf('/') + 1),
+    });
+    if (result is! bool) throw StateError(L.stateLoadFailed);
+    return result;
+  }
+
+  Future<bool> writeAlbumFavorite(String appAlbumId, bool on) async {
+    final source = albumFavoriteSource(appAlbumId);
+    if (source == null) throw StateError(L.stateLoadFailed);
+    final result = await source.raw(appleFavoriteSetOp, {
+      'id': appAlbumId.substring(appAlbumId.indexOf('/') + 1),
+      'on': on,
+    });
+    if (result != on) throw StateError(L.appleAlbumFavoriteUnconfirmed);
+    if (favoriteAlbumsOnly && identical(source, _favoriteListSource)) {
+      final id = appAlbumId.substring(appAlbumId.indexOf('/') + 1);
+      if (id.startsWith('l.')) {
+        _favoriteLibraryAlbumIds = {
+          ..._favoriteLibraryAlbumIds.where((x) => x != appAlbumId),
+          if (on) appAlbumId,
+        };
+        _albumOrderInput = null;
+        notifyListeners();
+      }
+      unawaited(_loadFavoriteLibrary(source, enable: false));
+    }
+    return on;
+  }
+
+  PluginSource? get _currentFavoriteAlbumSource {
+    final source = sources[sourceId];
+    return source is PluginSource && source.can(appleFavoriteListOp)
+        ? source
+        : null;
+  }
+
+  bool get supportsFavoriteAlbumFilter => _currentFavoriteAlbumSource != null;
+  PluginSource? _favoriteListSource;
+  String? _favoriteListAccount;
+  bool _favoriteOnly = false;
+  var _favoriteListGeneration = 0;
+  bool _favoriteListBusy = false;
+  Set<String> _favoriteLibraryAlbumIds = const {};
+
+  bool get _sameFavoriteList =>
+      _favoriteListSource != null &&
+      identical(_favoriteListSource, _currentFavoriteAlbumSource) &&
+      _favoriteListAccount == cacheSpace(sourceId);
+  bool get favoriteAlbumsOnly => _sameFavoriteList && _favoriteOnly;
+  bool get favoriteAlbumsLoading => _sameFavoriteList && _favoriteListBusy;
+
+  Future<void> toggleFavoriteAlbumsOnly() async {
+    final source = _currentFavoriteAlbumSource;
+    if (source == null || favoriteAlbumsLoading) return;
+    if (favoriteAlbumsOnly) {
+      _favoriteOnly = false;
+      _albumOrderInput = null;
+      notifyListeners();
+      return;
+    }
+    await _loadFavoriteLibrary(source, enable: true);
+  }
+
+  Future<void> _loadFavoriteLibrary(
+    PluginSource source, {
+    required bool enable,
+  }) async {
+    if (!identical(source, _currentFavoriteAlbumSource)) return;
+    final generation = ++_favoriteListGeneration;
+    if (!_sameFavoriteList) {
+      _favoriteOnly = false;
+      _favoriteLibraryAlbumIds = const {};
+    }
+    _favoriteListSource = source;
+    _favoriteListAccount = cacheSpace(source.id);
+    _favoriteListBusy = true;
+    notifyListeners();
+    try {
+      final value = await source.raw(appleFavoriteListOp);
+      if (generation != _favoriteListGeneration || !_sameFavoriteList) return;
+      if (value is! List) throw StateError(L.stateLoadFailed);
+      _favoriteLibraryAlbumIds = {
+        for (final id in value)
+          if (id is String) '@${source.id}/$id',
+      };
+      if (enable) _favoriteOnly = true;
+      _albumOrderInput = null;
+    } catch (_) {
+      if (enable && generation == _favoriteListGeneration && _sameFavoriteList) {
+        showToast(L.appleAlbumFavoriteUnconfirmed);
+      }
+    } finally {
+      if (generation == _favoriteListGeneration) {
+        _favoriteListBusy = false;
+        notifyListeners();
+      }
+    }
+  }
   bool songSortDescending = false;
 
   /// Saved albums (ids as used by [albumOf]).

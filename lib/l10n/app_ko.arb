@@ -651,5 +651,12 @@
   "pluginDiagnosticsKindLifecycle": "수명 주기",
   "pluginDiagnosticsKindCall": "작업 호출",
   "pluginDiagnosticsOk": "성공",
-  "pluginDiagnosticsFailed": "실패"
+  "pluginDiagnosticsFailed": "실패",
+  "appleAlbumsFavoritesOnly": "즐겨찾기만",
+  "appleAlbumsNoFavorites": "즐겨찾는 앨범이 없습니다",
+  "appleAlbumFavorite": "즐겨찾기에 추가",
+  "appleAlbumUnfavorite": "즐겨찾기 취소",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music에서 즐겨찾기 상태를 확인하지 못했습니다",
+  "appleAlbumAddLibrary": "보관함에 추가",
+  "appleAlbumRemoveLibrary": "보관함에서 제거"
 }

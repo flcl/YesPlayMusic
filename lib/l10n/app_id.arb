@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "Siklus hidup",
   "pluginDiagnosticsKindCall": "Panggilan",
   "pluginDiagnosticsOk": "Berhasil",
-  "pluginDiagnosticsFailed": "Gagal"
+  "pluginDiagnosticsFailed": "Gagal",
+  "appleAlbumsFavoritesOnly": "Hanya favorit",
+  "appleAlbumsNoFavorites": "Tidak ada album favorit",
+  "appleAlbumFavorite": "Tambahkan ke favorit",
+  "appleAlbumUnfavorite": "Hapus dari favorit",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music tidak mengonfirmasi status favorit",
+  "appleAlbumAddLibrary": "Tambahkan ke perpustakaan",
+  "appleAlbumRemoveLibrary": "Hapus dari perpustakaan"
 }

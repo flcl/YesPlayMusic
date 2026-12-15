@@ -18,6 +18,7 @@ import '../net/proxy.dart';
 import '../music/source.dart';
 import '../version.dart';
 import 'locale.dart';
+import 'apple_album_favorites.dart';
 import 'manifest.dart';
 import 'qjs.dart' show HostError;
 import 'runtime.dart';
@@ -233,6 +234,7 @@ class PluginSource extends Source {
     Op.hotSearches,
     Op.suggest, Op.library, Op.recent, Op.played, Op.liked, Op.isLiked, Op.like,
     Op.album, Op.artist, Op.saveAlbum, Op.followArtist, Op.savedAlbums,
+    appleFavoriteStatusOp, appleFavoriteListOp, appleFavoriteSetOp,
     Op.playlists, Op.playlist, Op.savePlaylist, Op.createPlaylist,
     Op.renamePlaylist, Op.deletePlaylist, Op.addToPlaylist,
     Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,

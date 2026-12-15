@@ -27,6 +27,7 @@ jobs:
           flutter-version: '3.50.1'
           channel: stable
           cache: true
+      - run: node --test scripts/test-apple-album-favorites.mjs
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

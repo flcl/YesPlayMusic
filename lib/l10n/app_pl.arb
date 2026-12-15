@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "Cykl życia",
   "pluginDiagnosticsKindCall": "Wywołanie",
   "pluginDiagnosticsOk": "Sukces",
-  "pluginDiagnosticsFailed": "Błąd"
+  "pluginDiagnosticsFailed": "Błąd",
+  "appleAlbumsFavoritesOnly": "Tylko ulubione",
+  "appleAlbumsNoFavorites": "Brak ulubionych albumów",
+  "appleAlbumFavorite": "Dodaj do ulubionych",
+  "appleAlbumUnfavorite": "Usuń z ulubionych",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music nie potwierdziło statusu ulubionych",
+  "appleAlbumAddLibrary": "Dodaj do biblioteki",
+  "appleAlbumRemoveLibrary": "Usuń z biblioteki"
 }

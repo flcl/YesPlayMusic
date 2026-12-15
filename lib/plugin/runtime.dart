@@ -24,6 +24,7 @@ import 'package:pointycastle/export.dart'
 import '../l10n/l10n.dart';
 import '../net/proxy.dart';
 
+import 'apple_album_favorites.dart';
 import 'cache_invalidation.dart';
 import 'ipc.dart';
 import 'locale.dart';
@@ -162,10 +163,20 @@ class PluginRuntime {
     }
   }
 
+  bool get _appleFavoritesEnabled =>
+      manifest.id == 'apple-music-catalog' &&
+      manifest.info.version == '0.6.0' &&
+      manifest.main == 'index.mjs' &&
+      manifest.repository == 'https://github.com/Seeridia/ypm-plugin-apple-music' &&
+      ['account.mjs', 'catalog.mjs', 'library.mjs', 'pagination.mjs'].every(
+        (name) => File(p.join(dir, name)).existsSync(),
+      );
+
   /// Loads the main module and returns the exported function names.
   Future<List<String>> load() async {
     final c = _calls[0] = Completer<Object?>();
-    _enter('__ypm.load(${jsonEncode(manifest.main)})');
+    final main = _appleFavoritesEnabled ? appleFavoriteEntry : manifest.main;
+    _enter('__ypm.load(${jsonEncode(main)})');
     final v = await c.future.timeout(
       callTimeout,
       onTimeout: () => throw PluginError(L.pluginErrLoadTimeout),
@@ -377,6 +388,12 @@ class PluginRuntime {
 
   /// Module loading: can only read files in the plugin directory (also after resolving symlinks).
   String _module(String name) {
+    if (name == appleFavoriteEntry && _appleFavoritesEnabled) {
+      return appleFavoritesEntrySource;
+    }
+    if (name == appleFavoriteModule && _appleFavoritesEnabled) {
+      return appleFavoritesSource;
+    }
     final root = Directory(dir).resolveSymbolicLinksSync();
     final path = p.normalize(p.join(root, name));
     if (!p.isWithin(root, path)) throw HostError('outside the plugin: $name');

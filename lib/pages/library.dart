@@ -83,14 +83,30 @@ class LibraryPage extends StatelessWidget {
           body = const _ArtistsBody();
         default:
           body = const _AlbumsBody();
-          right = TextTabs(
-            labels: [
-              context.l10n.sortTitleAZ,
-              context.l10n.sortReleaseDate,
-              context.l10n.sortAddedTime,
+          right = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (app.supportsFavoriteAlbumFilter) ...[
+                Btn(
+                  label: app.favoriteAlbumsLoading
+                      ? context.l10n.stateLoadingShort
+                      : context.l10n.appleAlbumsFavoritesOnly,
+                  iconWidget: tx(app.favoriteAlbumsOnly ? '★' : '☆', 14),
+                  enabled: !app.favoriteAlbumsLoading,
+                  onTap: app.toggleFavoriteAlbumsOnly,
+                ),
+                const SizedBox(width: 14),
+              ],
+              TextTabs(
+                labels: [
+                  context.l10n.sortTitleAZ,
+                  context.l10n.sortReleaseDate,
+                  context.l10n.sortAddedTime,
+                ],
+                selected: app.albumSort.index,
+                onChanged: (i) => app.setAlbumSort(LibraryAlbumSort.values[i]),
+              ),
             ],
-            selected: app.albumSort.index,
-            onChanged: (i) => app.setAlbumSort(LibraryAlbumSort.values[i]),
           );
       }
     }
@@ -459,7 +475,9 @@ class _AlbumsBodyState extends State<_AlbumsBody>
       app,
       'albums',
       list.length,
-      context.l10n.libraryNoAlbums,
+      app.favoriteAlbumsOnly
+          ? context.l10n.appleAlbumsNoFavorites
+          : context.l10n.libraryNoAlbums,
     );
     if (empty != null || list.isEmpty) return empty ?? const SizedBox();
     final n = list.length;

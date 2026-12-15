@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "Yaşam Döngüsü",
   "pluginDiagnosticsKindCall": "İşlem Çağrısı",
   "pluginDiagnosticsOk": "Başarılı",
-  "pluginDiagnosticsFailed": "Başarısız"
+  "pluginDiagnosticsFailed": "Başarısız",
+  "appleAlbumsFavoritesOnly": "Yalnızca favoriler",
+  "appleAlbumsNoFavorites": "Favori albüm yok",
+  "appleAlbumFavorite": "Favorilere ekle",
+  "appleAlbumUnfavorite": "Favorilerden çıkar",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music favori durumunu doğrulamadı",
+  "appleAlbumAddLibrary": "Arşive ekle",
+  "appleAlbumRemoveLibrary": "Arşivden çıkar"
 }

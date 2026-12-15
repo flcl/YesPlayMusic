@@ -663,5 +663,12 @@
   "pluginDiagnosticsKindLifecycle": "Vòng đời",
   "pluginDiagnosticsKindCall": "Lệnh gọi",
   "pluginDiagnosticsOk": "Thành công",
-  "pluginDiagnosticsFailed": "Thất bại"
+  "pluginDiagnosticsFailed": "Thất bại",
+  "appleAlbumsFavoritesOnly": "Chỉ mục yêu thích",
+  "appleAlbumsNoFavorites": "Không có album yêu thích",
+  "appleAlbumFavorite": "Thêm vào mục yêu thích",
+  "appleAlbumUnfavorite": "Bỏ yêu thích",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music chưa xác nhận trạng thái yêu thích",
+  "appleAlbumAddLibrary": "Thêm vào thư viện",
+  "appleAlbumRemoveLibrary": "Xóa khỏi thư viện"
 }

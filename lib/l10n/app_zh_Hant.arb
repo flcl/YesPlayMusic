@@ -651,5 +651,12 @@
   "pluginDiagnosticsKindLifecycle": "生命週期",
   "pluginDiagnosticsKindCall": "操作呼叫",
   "pluginDiagnosticsOk": "成功",
-  "pluginDiagnosticsFailed": "失敗"
+  "pluginDiagnosticsFailed": "失敗",
+  "appleAlbumsFavoritesOnly": "只顯示喜好項目",
+  "appleAlbumsNoFavorites": "沒有喜好的專輯",
+  "appleAlbumFavorite": "標示為喜好項目",
+  "appleAlbumUnfavorite": "取消喜好",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music 未確認喜好狀態",
+  "appleAlbumAddLibrary": "加入資料庫",
+  "appleAlbumRemoveLibrary": "從資料庫移除"
 }

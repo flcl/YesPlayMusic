@@ -651,5 +651,12 @@
   "pluginDiagnosticsKindLifecycle": "ライフサイクル",
   "pluginDiagnosticsKindCall": "操作呼び出し",
   "pluginDiagnosticsOk": "成功",
-  "pluginDiagnosticsFailed": "失敗"
+  "pluginDiagnosticsFailed": "失敗",
+  "appleAlbumsFavoritesOnly": "お気に入りのみ",
+  "appleAlbumsNoFavorites": "お気に入りのアルバムがありません",
+  "appleAlbumFavorite": "お気に入りに追加",
+  "appleAlbumUnfavorite": "お気に入りから削除",
+  "appleAlbumFavoriteUnconfirmed": "Apple Music でお気に入りの状態を確認できませんでした",
+  "appleAlbumAddLibrary": "ライブラリに追加",
+  "appleAlbumRemoveLibrary": "ライブラリから削除"
 }

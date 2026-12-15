@@ -223,6 +223,7 @@ MenuSpec albumMenu(BuildContext context, Album al) {
       ? app.sources[al.id.substring(1, i)]
       : null;
   final saved = app.isAlbumSaved(al);
+  final separateFavorite = app.albumFavoriteSource(al.id) != null;
   return MenuSpec(
     title: al.title,
     subtitle: al.artist,
@@ -243,8 +244,12 @@ MenuSpec albumMenu(BuildContext context, Album al) {
       [
         if (src != null && src.can(Op.saveAlbum))
           MenuItem(
-            saved ? 'heart-filled' : 'heart',
-            saved ? l.actionUnsave : l.actionSaveAlbum,
+            separateFavorite
+                ? (saved ? 'check' : 'plus')
+                : (saved ? 'heart-filled' : 'heart'),
+            separateFavorite
+                ? (saved ? l.appleAlbumRemoveLibrary : l.appleAlbumAddLibrary)
+                : (saved ? l.actionUnsave : l.actionSaveAlbum),
             onTap: () => app.toggleSaveAlbum(al),
           ),
         if (al.artistRoute.isNotEmpty)

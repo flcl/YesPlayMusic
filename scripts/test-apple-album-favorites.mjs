@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import test from "node:test";
+
+const code = await readFile(new URL("../lib/plugin/apple_album_favorites.dart", import.meta.url), "utf8");
+const source = code.match(/const appleFavoritesSource = r'''([\s\S]*?)''';/)?.[1];
+const entry = code.match(/const appleFavoritesEntrySource = r'''([\s\S]*?)''';/)?.[1];
+assert.ok(source && entry);
+
+async function fixture(t, { acknowledge = true, expose = true, requireFavoriteScope = false } = {}) {
+  const dir = await mkdtemp(join(tmpdir(), "ypm-star-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await Promise.all(Object.entries({
+    "scott-album-favorites.mjs": source,
+    "scott-album-favorites-entry.mjs": entry,
+    "index.mjs": "export const other = () => 'original plugin export';",
+    "catalog.mjs": "export const parseCatalogId = (id) => id === 'cn:12' ? {id:'12',storefront:'cn'} : null;",
+    "library.mjs": "export const findLibraryId = async () => 'l.alpha';",
+    "pagination.mjs": "export const allPages = async (get, url) => (await get(url)).data;",
+    "account.mjs": "export const personalClient = () => globalThis.client;\nexport const error = (code, message) => Object.assign(Error(message), { code });",
+  }).map(([name, body]) => writeFile(join(dir, name), body)));
+  let marked = false;
+  const writes = [];
+  const album = () => ({
+    type: "library-albums", id: "l.alpha",
+    attributes: expose ? { inFavorites: marked } : {},
+    relationships: { catalog: { data: [{ id: "12" }] } },
+  });
+  globalThis.client = {
+    get: async () => ({ data: [album()] }),
+    post: async (path) => {
+      writes.push(["POST", path]);
+      if (requireFavoriteScope) throw Error("Unauthorized");
+      if (acknowledge) marked = true;
+    },
+    delete: async (path) => {
+      writes.push(["DELETE", path]);
+      if (acknowledge) marked = false;
+    },
+  };
+  return {
+    ops: await import(pathToFileURL(join(dir, "scott-album-favorites-entry.mjs")).href),
+    writes,
+  };
+}
+
+test("keeps existing exports and filters by Apple's favorite flag", async (t) => {
+  const { ops, writes } = await fixture(t);
+  assert.equal(ops.other(), "original plugin export");
+  assert.deepEqual(await ops.customFavoriteAlbums(), []);
+  assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), false);
+  assert.equal(await ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), true);
+  assert.deepEqual(await ops.customFavoriteAlbums(), ["l.alpha"]);
+  assert.equal(await ops.customSetAlbumFavorite({ id: "cn:12", on: false }), false);
+  assert.deepEqual(await ops.customFavoriteAlbums(), []);
+  assert.deepEqual(writes, [
+    ["POST", "/v1/me/favorites?ids%5Balbums%5D=12"],
+    ["DELETE", "/v1/me/ratings/albums/12"],
+  ]);
+});
+
+test("does not acknowledge a write without independent read-back", async (t) => {
+  const { ops } = await fixture(t, { acknowledge: false });
+  await assert.rejects(ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), /did not confirm/);
+  assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), false);
+});
+
+test("does not guess when the favorite field is unavailable", async (t) => {
+  const { ops, writes } = await fixture(t, { expose: false });
+  assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), null);
+  await assert.rejects(ops.customFavoriteAlbums(), /did not provide/);
+  await assert.rejects(ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), /did not identify/);
+  assert.deepEqual(writes, []);
+});
