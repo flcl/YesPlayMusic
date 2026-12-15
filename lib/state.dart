@@ -5049,7 +5049,17 @@ class AppState extends ChangeNotifier {
   List<Album> _albumOrder = const [];
 
   bool _albumOrderFavoritesOnly = false;
+  String? _appleAddedOrderScope;
+  final _appleAddedTieOrder = <String, int>{};
   List<Album> orderedLibraryAlbums(List<Album> albums) {
+    final scope = sourceId == 'apple-music-catalog'
+        ? cacheSpace(sourceId)
+        : null;
+    if (scope != _appleAddedOrderScope) {
+      _appleAddedOrderScope = scope;
+      _appleAddedTieOrder.clear();
+      _albumOrderInput = null;
+    }
     final favoritesOnly = favoriteAlbumsOnly;
     if (!identical(albums, _albumOrderInput) ||
         _albumOrderMode != albumSort ||
@@ -5057,11 +5067,23 @@ class AppState extends ChangeNotifier {
       _albumOrderInput = albums;
       _albumOrderMode = albumSort;
       _albumOrderFavoritesOnly = favoritesOnly;
+      if (scope != null) {
+        // The plugin can return rows in a different order after a deletion.
+        // Remember source order for equal or absent dates, even across an
+        // empty/loading snapshot and regardless of the favorites filter.
+        for (final album in albums) {
+          _appleAddedTieOrder.putIfAbsent(
+            album.id,
+            () => _appleAddedTieOrder.length,
+          );
+        }
+      }
       _albumOrder = sortedLibraryAlbums(
         favoritesOnly
             ? albums.where((a) => _favoriteAlbumForFilter(a.id))
             : albums,
         albumSort,
+        addedTieOrder: _appleAddedTieOrder,
       );
     }
     return _albumOrder;
@@ -5420,10 +5442,25 @@ class AppState extends ChangeNotifier {
     if (al.id.startsWith('@') && i > 1) {
       final s = sources[al.id.substring(1, i)];
       if (s != null && s.can(Op.saveAlbum)) {
+        String? nextShelfId;
+        final lib = _libraries[s.id];
+        if (!on && _hasAppleMusicAlbumLibrary(s) && s.id == sourceId &&
+            shelfId == al.id && lib != null) {
+          final visible = orderedLibraryAlbums(lib.albums);
+          final index = visible.indexWhere((item) => item.id == al.id);
+          if (index >= 0 && visible.length > 1) {
+            nextShelfId = visible[index < visible.length - 1
+                ? index + 1
+                : index - 1].id;
+          }
+        }
         _albumSavePending[al.id] = on;
         notifyListeners();
         try {
           await s.saveAlbum(al.id.substring(i + 1), on);
+          if (nextShelfId != null && s.id == sourceId && shelfId == al.id) {
+            shelfId = nextShelfId;
+          }
           set(on);
           _libraryAlbum(s, al, on);
         } catch (e) {

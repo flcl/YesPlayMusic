@@ -67,6 +67,30 @@ void main() {
     expect(albums.first.id, 'unknown');
   });
 
+  test('keeps surviving Apple albums in place across shuffled snapshots', () {
+    Album album(String id, [int? year]) => Album(
+      id: id,
+      title: id,
+      artist: '',
+      cover: '',
+      year: 0,
+      spine: 42,
+      added: year == null ? null : DateTime(year),
+    );
+    final first = [album('a', 2024), album('deleted', 2024),
+      album('c', 2024), album('u1'), album('u2')];
+    final ranks = {for (final (i, item) in first.indexed) item.id: i};
+    final fresh = [
+      album('u2'), album('c', 2024), album('a', 2024), album('u1'),
+      album('new', 2025),
+    ];
+    expect(
+      sortedLibraryAlbums(fresh, LibraryAlbumSort.added, addedTieOrder: ranks)
+          .map((a) => a.id),
+      ['new', 'a', 'c', 'u1', 'u2'],
+    );
+  });
+
   test('remember album order and recover from an unknown preference', () {
     final app = AppState();
     addTearDown(app.dispose);

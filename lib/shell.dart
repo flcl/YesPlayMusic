@@ -8,7 +8,9 @@ import 'package:flutter/widgets.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
 import 'menus.dart';
+import 'net/apple_new_releases.dart';
 import 'pages/album.dart';
+import 'pages/apple_new_releases.dart';
 import 'pages/coverflow.dart';
 import 'pages/library.dart';
 import 'pages/now_playing.dart';
@@ -693,6 +695,8 @@ class PageHost extends StatelessWidget {
                 title: context.l10n.navDiscover,
                 discover: true,
               );
+      case 'apple-new-releases':
+        return const AppleNewReleasesPage();
       case 'library':
         return LibraryPage(
           tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
@@ -800,6 +804,16 @@ class Rail extends StatelessWidget {
                     context.l10n.navDiscover,
                     on('/discover'),
                     () => app.goTab(1),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (app.sources[appleNewReleasesSource] != null ||
+                    app.effectiveSourceId == appleNewReleasesSource) ...[
+                  _NavBtn(
+                    'music',
+                    appleNewReleasesLabel(context),
+                    on('/apple-new-releases'),
+                    () => app.go('/apple-new-releases'),
                   ),
                   const SizedBox(height: 8),
                 ],

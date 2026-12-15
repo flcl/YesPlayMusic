@@ -203,8 +203,9 @@ enum LibraryAlbumSort {
 
 List<Album> sortedLibraryAlbums(
   Iterable<Album> albums,
-  LibraryAlbumSort sort,
-) {
+  LibraryAlbumSort sort, {
+  Map<String, int> addedTieOrder = const {},
+}) {
   final list = List<Album>.of(albums);
   if (sort == LibraryAlbumSort.title) {
     sortByPinyin(list, (album) => album.title);
@@ -223,6 +224,18 @@ List<Album> sortedLibraryAlbums(
         return -1;
       } else if (y != null) {
         return 1;
+      }
+      if (sort == LibraryAlbumSort.added && addedTieOrder.isNotEmpty) {
+        final first = addedTieOrder[list[i].id];
+        final second = addedTieOrder[list[j].id];
+        if (first != null && second != null) {
+          final tie = first.compareTo(second);
+          if (tie != 0) return tie;
+        } else if (first != null) {
+          return -1;
+        } else if (second != null) {
+          return 1;
+        }
       }
       return i.compareTo(j);
     });
