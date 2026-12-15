@@ -20,13 +20,15 @@ import 'common.dart';
 import 'settings.dart' show openPluginSettings;
 import 'remote.dart' show Notice, errorText;
 import 'links.dart';
+import 'vinyl_shelf.dart';
 
 /// Height of the library header (tab row); page content starts below it.
 const _headerH = 122.0;
 
 class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key, required this.tab});
+  const LibraryPage({super.key, required this.tab, this.vinyl = false});
   final String tab;
+  final bool vinyl;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +84,7 @@ class LibraryPage extends StatelessWidget {
         case 'artists':
           body = const _ArtistsBody();
         default:
-          body = const _AlbumsBody();
+          body = vinyl ? const _VinylAlbumsBody() : const _AlbumsBody();
           right = Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -130,18 +132,19 @@ class LibraryPage extends StatelessWidget {
             ),
             layoutBuilder: (cur, prev) =>
                 Stack(fit: StackFit.expand, children: [...prev, ?cur]),
-            child: KeyedSubtree(key: ValueKey(tab), child: body),
+            child: KeyedSubtree(key: ValueKey((tab, vinyl)), child: body),
           ),
         ),
-        _LibraryHeader(active: tab, right: right),
+        _LibraryHeader(active: tab, right: right, vinyl: vinyl),
       ],
     );
   }
 }
 
 class _LibraryHeader extends StatelessWidget {
-  const _LibraryHeader({required this.active, this.right});
+  const _LibraryHeader({required this.active, this.right, this.vinyl = false});
   final String active;
+  final bool vinyl;
   final Widget? right;
 
   @override
@@ -175,11 +178,29 @@ class _LibraryHeader extends StatelessWidget {
           Positioned(
             right: 40,
             top: 66,
-            child: IconBtn(
-              'coverflow',
-              size: BtnSize.m,
-              tip: 'Coverflow',
-              onTap: () => app.go('/coverflow/$active'),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (active == 'albums') ...[
+                  IconBtn(
+                    vinyl ? 'library' : 'music',
+                    size: BtnSize.m,
+                    tip: vinyl
+                        ? context.l10n.navLibrary
+                        : vinylShelfLabel(context),
+                    onTap: () => app.replace(
+                      vinyl ? '/library/albums' : '/library/albums/vinyl',
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                IconBtn(
+                  'coverflow',
+                  size: BtnSize.m,
+                  tip: 'Coverflow',
+                  onTap: () => app.go('/coverflow/$active'),
+                ),
+              ],
             ),
           ),
           Positioned(
@@ -194,7 +215,12 @@ class _LibraryHeader extends StatelessWidget {
             ),
           ),
           // Sort control sits left of the Coverflow button (40 wide + 24 gap)
-          if (right != null) Positioned(right: 104, top: 77, child: right!),
+          if (right != null)
+            Positioned(
+              right: active == 'albums' ? 152 : 104,
+              top: 77,
+              child: right!,
+            ),
         ],
       ),
     );
@@ -203,6 +229,27 @@ class _LibraryHeader extends StatelessWidget {
 
 /// Albums on the record shelf: the current source's library.
 List<Album> _shelf(AppState app) => app.library?.albums ?? const [];
+
+class _VinylAlbumsBody extends StatelessWidget {
+  const _VinylAlbumsBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final list = app.orderedLibraryAlbums(_shelf(app));
+    final empty = _emptyState(
+      context,
+      app,
+      'albums',
+      list.length,
+      app.favoriteAlbumsOnly
+          ? context.l10n.appleAlbumsNoFavorites
+          : context.l10n.libraryNoAlbums,
+    );
+    if (empty != null || list.isEmpty) return empty ?? const SizedBox();
+    return VinylShelf(albums: list);
+  }
+}
 
 /// Position of the empty state in the content area: in the final design the title is at window y≈360, laid out as if content started at 140.
 /// The header has since moved up, so the extra top padding keeps the empty state where it was.

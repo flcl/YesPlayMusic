@@ -700,6 +700,7 @@ class PageHost extends StatelessWidget {
       case 'library':
         return LibraryPage(
           tab: seg.length > 2 ? seg[2] : app.libraryDefaultTab.name,
+          vinyl: seg.length > 3 && seg[2] == 'albums' && seg[3] == 'vinyl',
         );
       case 'coverflow':
         return CoverflowPage(

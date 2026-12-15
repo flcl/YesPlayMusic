@@ -2,7 +2,7 @@ name: YesPlayMusic Custom for Mac
 
 on:
   push:
-    branches: [scott/album-library]
+    branches: [scott/album-library, scott/vinyl-shelf]
   workflow_dispatch:
 
 permissions:
