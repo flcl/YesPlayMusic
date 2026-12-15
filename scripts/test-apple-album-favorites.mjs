@@ -73,18 +73,23 @@ test("keeps existing exports and filters by Apple's favorite flag", async (t) =>
   ]);
 });
 
-test("does not acknowledge a write without independent read-back", async (t) => {
-  const { ops } = await fixture(t, { acknowledge: false });
-  await assert.rejects(ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), /did not confirm/);
+test("returns the write receipt without treating a delayed read as a failure", async (t) => {
+  const { ops, reads, writes } = await fixture(t, { acknowledge: false });
+  assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), false);
+  const readCount = reads.length;
+  assert.equal(await ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), true);
+  assert.equal(writes.length, 1);
+  assert.equal(reads.length, readCount, "cached catalog identity avoids GET and inline read-back");
   assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), false);
 });
 
-test("does not guess when the favorite field is unavailable", async (t) => {
+test("missing status does not block a catalog-identified add", async (t) => {
   const { ops, writes } = await fixture(t, { expose: false });
   assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), null);
   await assert.rejects(ops.customFavoriteAlbums({ ids: ["l.alpha"] }), /did not provide/);
-  await assert.rejects(ops.customSetAlbumFavorite({ id: "l.alpha", on: false }), /did not confirm/);
-  assert.deepEqual(writes, []);
+  assert.equal(await ops.customSetAlbumFavorite({ id: "l.alpha", on: true }), true);
+  assert.equal(await ops.customAlbumFavorite({ id: "l.alpha" }), null);
+  assert.deepEqual(writes, [["POST", "/v1/me/favorites?ids%5Balbums%5D=12"]]);
 });
 
 test("does not remove a legacy rating or library album when unstar is denied", async (t) => {

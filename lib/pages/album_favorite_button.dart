@@ -23,10 +23,14 @@ class AlbumFavoriteButton extends StatefulWidget {
 class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
   bool? _favorite;
   bool _busy = true;
+  bool _syncing = false;
+  bool _unconfirmed = false;
 
   @override
   void initState() {
     super.initState();
+    _favorite = widget.app.cachedAlbumFavorite(widget.albumId);
+    _busy = _favorite == null;
     _load();
   }
 
@@ -37,41 +41,48 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
     } catch (_) {
       // Leave it unknown. The button can only add, not undo, until readback.
     }
-    if (!mounted) return;
+    if (!mounted || _syncing) return;
     setState(() {
       _busy = false;
-      _favorite = state;
+      _favorite = state ?? _favorite;
     });
   }
 
   Future<void> _tap() async {
-    if (_busy) return;
+    if (_busy || _syncing) return;
     final previous = _favorite;
-    setState(() => _busy = true);
+    final desired = previous != true;
+    setState(() {
+      _syncing = true;
+      _unconfirmed = false;
+      _favorite = desired;
+    });
     try {
-      // From unknown status the only safe operation is idempotent add.
-      final confirmed = await widget.app.writeAlbumFavorite(
-        widget.albumId,
-        previous != true,
-      );
-      if (mounted) setState(() => _favorite = confirmed);
+      final receipt = await widget.app.writeAlbumFavorite(widget.albumId, desired);
+      final confirmed = await receipt.confirmation;
+      if (!mounted) return;
+      setState(() {
+        _syncing = false;
+        _unconfirmed = confirmed == null;
+        _favorite = confirmed;
+      });
     } catch (e) {
-      if (mounted) {
-        showToast(widget.app.albumFavoriteError(e));
-        // A write can succeed even when read-back fails. Re-read rather than
-        // presenting the previous value as certain.
-        await _load();
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!mounted) return;
+      setState(() {
+        _syncing = false;
+        _favorite = previous;
+      });
+      showToast(widget.app.albumFavoriteError(e));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final tip = _busy
+    final tip = _busy || _syncing
         ? l.stateLoading
+        : _unconfirmed
+        ? l.appleAlbumFavoriteUnconfirmed
         : switch (_favorite) {
             true => l.appleAlbumUnfavorite,
             false => l.appleAlbumFavorite,
@@ -79,12 +90,12 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
           };
     return Semantics(
       button: true,
-      enabled: !_busy,
+      enabled: !_busy && !_syncing,
       label: tip,
-      toggled: _favorite,
+      toggled: _syncing ? null : _favorite,
       child: Tap(
         tip: tip,
-        onTap: _busy ? null : _tap,
+        onTap: _busy || _syncing ? null : _tap,
         builder: (_, hover, pressed) => Container(
           width: 48,
           height: 48,
@@ -97,7 +108,9 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
             child: tx(
               _busy ? '…' : (_favorite == true ? '★' : '☆'),
               20,
-              c: _favorite == true ? accent : (_favorite == null ? P.faint : P.ink),
+              c: _syncing || _favorite == null
+                  ? P.faint
+                  : (_favorite == true ? accent : P.ink),
             ),
           ),
         ),

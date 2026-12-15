@@ -20,6 +20,7 @@ const ownPattern = /^l\.[\w.-]+$/;
 const catalogPattern = /^\d+$/;
 const libraryPath = "/v1/me/library/albums";
 const favoritesPath = "/v1/me/favorites";
+const catalogIdentity = new Map();
 
 function favoriteFlag(item) {
   return typeof item?.attributes?.inFavorites === "boolean"
@@ -46,7 +47,14 @@ async function resolve(client, id) {
 }
 
 export async function customAlbumFavorite({ id }) {
-  const result = await resolve(personalClient(), id);
+  const client = personalClient();
+  const result = await resolve(client, id);
+  if (catalogPattern.test(result.catalogId ?? "")) {
+    // Cache only identity, never the favorite state. The next status read
+    // still reaches Apple, but writes don't need a preflight GET.
+    if (catalogIdentity.size >= 512) catalogIdentity.clear();
+    catalogIdentity.set(client.id + ":" + id, result.catalogId);
+  }
   return result.favorite;
 }
 
@@ -78,15 +86,13 @@ export async function customFavoriteAlbums({ ids = [] } = {}) {
 export async function customSetAlbumFavorite({ id, on }) {
   const client = personalClient();
   if (typeof on !== "boolean") throw error("unavailable", "Invalid favorite state.");
-  const current = await resolve(client, id);
-  if (current.favorite === on) return on;
-  if (!catalogPattern.test(current.catalogId ?? "")) {
+  const catalog = parseCatalogId(id, "albums");
+  const catalogId = catalog?.id ?? catalogIdentity.get(client.id + ":" + id) ??
+    (await resolve(client, id)).catalogId;
+  if (!catalogPattern.test(catalogId ?? "")) {
     throw error("unsupported", "Apple Music did not identify this album for favorites.");
   }
-  if (!on && current.favorite !== true) {
-    throw error("unsupported", "Apple Music did not confirm that this album is a favorite.");
-  }
-  const query = new URLSearchParams({ "ids[albums]": current.catalogId });
+  const query = new URLSearchParams({ "ids[albums]": catalogId });
   if (on) {
     await client.post(favoritesPath + "?" + query);
   } else {
@@ -94,11 +100,7 @@ export async function customSetAlbumFavorite({ id, on }) {
     // a legacy rating to emulate removing a star.
     await client.delete(favoritesPath + "?" + query);
   }
-  for (const delay of [0, 450, 1000]) {
-    if (delay) await new Promise((done) => setTimeout(done, delay));
-    const confirmed = await resolve(client, id);
-    if (confirmed.favorite === on) return on;
-  }
-  throw error("failed", "Apple Music did not confirm the requested favorite state.");
+  // Accepted is not confirmed. The app reconciles the actual state later.
+  return on;
 }
 ''';

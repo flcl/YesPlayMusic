@@ -1422,6 +1422,7 @@ class AppState extends ChangeNotifier {
 
   void setSource(String id) {
     if (id == sourceId && id == _sourceId) return;
+    _favoriteFilterRequested = false;
     _sourceId = id;
     _savePrefs({'source': id});
     Analytics.instance.event('source_change', {'music_source': id});
@@ -1860,6 +1861,7 @@ class AppState extends ChangeNotifier {
   void _refreshLibraryIfShown() {
     if (path.startsWith('/library') || path.startsWith('/coverflow')) {
       refreshLibrary();
+      _warmFavoriteLibrary();
     }
   }
 
@@ -2004,6 +2006,11 @@ class AppState extends ChangeNotifier {
         try {
           show(each(had, parse));
           artistsChanged();
+          if (name == 'albums' &&
+              sourceId == s.id &&
+              (path.startsWith('/library') || path.startsWith('/coverflow'))) {
+            scheduleMicrotask(_warmFavoriteLibrary);
+          }
         } catch (_) {
           // Treat a stored copy in the wrong format as missing
         }
@@ -2079,7 +2086,12 @@ class AppState extends ChangeNotifier {
           parse: album,
           show: (items) => lib.albums = items,
         ).then((_) {
-          if (!stale()) return _fillReleased(s, lib, stale);
+          if (stale()) return;
+          if (sourceId == s.id &&
+              (path.startsWith('/library') || path.startsWith('/coverflow'))) {
+            _warmFavoriteLibrary();
+          }
+          return _fillReleased(s, lib, stale);
         }),
       if (s.can(Op.playlists))
         snap(
@@ -5047,7 +5059,7 @@ class AppState extends ChangeNotifier {
       _albumOrderFavoritesOnly = favoritesOnly;
       _albumOrder = sortedLibraryAlbums(
         favoritesOnly
-            ? albums.where((a) => _favoriteLibraryAlbumIds.contains(a.id))
+            ? albums.where((a) => _favoriteAlbumForFilter(a.id))
             : albums,
         albumSort,
       );
@@ -5083,27 +5095,102 @@ class AppState extends ChangeNotifier {
     return result;
   }
 
-  Future<bool> writeAlbumFavorite(String appAlbumId, bool on) async {
+  final _favoriteOverrides = <String, ({bool on, DateTime expires})>{};
+
+  String _favoriteOverrideKey(String id) => '${cacheSpace(sourceId)}/$id';
+
+  bool _favoriteAlbumForFilter(String id) {
+    final pending = _favoriteOverrides[_favoriteOverrideKey(id)];
+    return pending != null && pending.expires.isAfter(DateTime.now())
+        ? pending.on
+        : _favoriteLibraryAlbumIds.contains(id);
+  }
+
+  bool? cachedAlbumFavorite(String id) {
+    final split = id.indexOf('/');
+    if (!_sameFavoriteList ||
+        _favoriteListChecked == null ||
+        split <= 1 ||
+        !id.substring(split + 1).startsWith('l.') ||
+        !(_libraries[sourceId]?.albums.any((album) => album.id == id) ?? false)) {
+      return null;
+    }
+    return _favoriteAlbumForFilter(id);
+  }
+
+  Future<({Future<bool?> confirmation})> writeAlbumFavorite(
+    String appAlbumId,
+    bool on,
+  ) async {
     final source = albumFavoriteSource(appAlbumId);
     if (source == null) throw StateError(L.stateLoadFailed);
+    final accountKey = cacheSpace(source.id);
     final result = await source.raw(appleFavoriteSetOp, {
       'id': appAlbumId.substring(appAlbumId.indexOf('/') + 1),
       'on': on,
     });
     if (result != on) throw StateError(L.appleAlbumFavoriteUnconfirmed);
-    if (favoriteAlbumsOnly && identical(source, _favoriteListSource)) {
-      final id = appAlbumId.substring(appAlbumId.indexOf('/') + 1);
-      if (id.startsWith('l.')) {
-        _favoriteLibraryAlbumIds = {
-          ..._favoriteLibraryAlbumIds.where((x) => x != appAlbumId),
-          if (on) appAlbumId,
-        };
-        _albumOrderInput = null;
-        notifyListeners();
-      }
-      unawaited(_loadFavoriteLibrary(source, enable: false));
+    final key = '$accountKey/$appAlbumId';
+    if (!_disposed && accountKey == cacheSpace(source.id)) {
+      _favoriteOverrides.removeWhere(
+        (_, value) => value.expires.isBefore(DateTime.now()),
+      );
+      _favoriteOverrides[key] = (
+        on: on,
+        expires: DateTime.now().add(const Duration(seconds: 40)),
+      );
+      _albumOrderInput = null;
+      notifyListeners();
     }
-    return on;
+    return (
+      confirmation: _confirmAlbumFavorite(appAlbumId, source, accountKey, on),
+    );
+  }
+
+  Future<bool?> _confirmAlbumFavorite(
+    String id,
+    PluginSource source,
+    String accountKey,
+    bool desired,
+  ) async {
+    bool? lastRead;
+    final overrideKey = '$accountKey/$id';
+    for (final delay in [800, 1500, 2800, 5000, 6500]) {
+      await Future<void>.delayed(Duration(milliseconds: delay));
+      if (_disposed ||
+          !identical(source, albumFavoriteSource(id)) ||
+          accountKey != cacheSpace(source.id)) {
+        return null;
+      }
+      try {
+        lastRead = await readAlbumFavorite(id);
+      } catch (_) {
+        continue;
+      }
+      if (lastRead == desired) {
+        break;
+      }
+    }
+    if (_disposed ||
+        !identical(source, albumFavoriteSource(id)) ||
+        accountKey != cacheSpace(source.id)) {
+      return null;
+    }
+    if (lastRead != desired) _favoriteOverrides.remove(overrideKey);
+    if (lastRead != null && _sameFavoriteList) {
+      final prefix = '@${source.id}/l.';
+      if (id.startsWith(prefix)) {
+        _favoriteLibraryAlbumIds = {
+          ..._favoriteLibraryAlbumIds.where((x) => x != id),
+          if (lastRead) id,
+        };
+      } else if (lastRead == desired) {
+        unawaited(_loadFavoriteLibrary(source));
+      }
+    }
+    _albumOrderInput = null;
+    notifyListeners();
+    return lastRead == desired ? lastRead : null;
   }
 
   PluginSource? get _currentFavoriteAlbumSource {
@@ -5126,37 +5213,76 @@ class AppState extends ChangeNotifier {
       identical(_favoriteListSource, _currentFavoriteAlbumSource) &&
       _favoriteListAccount == cacheSpace(sourceId);
   bool get favoriteAlbumsOnly => _sameFavoriteList && _favoriteOnly;
+  DateTime? _favoriteListChecked;
+  bool _favoriteFilterRequested = false;
+
   bool get favoriteAlbumsLoading =>
       supportsFavoriteAlbumFilter &&
+      !_sameFavoriteListWithResults &&
       ((_libraries[sourceId]?.loading.contains('albums') ?? false) ||
-       (_sameFavoriteList && _favoriteListBusy));
+          (_sameFavoriteList && _favoriteFilterRequested && _favoriteListBusy));
+
+  bool get _sameFavoriteListWithResults =>
+      _sameFavoriteList && _favoriteListChecked != null;
+
+  void _warmFavoriteLibrary() {
+    final source = _currentFavoriteAlbumSource;
+    final lib = _libraries[sourceId];
+    if (source == null ||
+        lib == null ||
+        lib.loading.contains('albums') ||
+        lib.albums.isEmpty) {
+      return;
+    }
+    if (_sameFavoriteListWithResults &&
+        DateTime.now().difference(_favoriteListChecked!) <
+            const Duration(seconds: 45)) {
+      return;
+    }
+    unawaited(_loadFavoriteLibrary(source));
+  }
 
   Future<void> toggleFavoriteAlbumsOnly() async {
     final source = _currentFavoriteAlbumSource;
     if (source == null || favoriteAlbumsLoading) return;
     if (favoriteAlbumsOnly) {
       _favoriteOnly = false;
+      _favoriteFilterRequested = false;
       _albumOrderInput = null;
       notifyListeners();
       return;
     }
-    await _loadFavoriteLibrary(source, enable: true);
+    if (_sameFavoriteListWithResults) {
+      _favoriteOnly = true;
+      _albumOrderInput = null;
+      notifyListeners();
+      _warmFavoriteLibrary();
+      return;
+    }
+    _favoriteFilterRequested = true;
+    if (_sameFavoriteList && _favoriteListBusy) {
+      notifyListeners();
+      return;
+    }
+    await _loadFavoriteLibrary(source);
   }
 
-  Future<void> _loadFavoriteLibrary(
-    PluginSource source, {
-    required bool enable,
-  }) async {
-    if (!identical(source, _currentFavoriteAlbumSource)) return;
+  Future<void> _loadFavoriteLibrary(PluginSource source) async {
+    if (_disposed || !identical(source, _currentFavoriteAlbumSource)) return;
+    if (_sameFavoriteList && _favoriteListBusy) return;
     final generation = ++_favoriteListGeneration;
     if (!_sameFavoriteList) {
       _favoriteOnly = false;
+      _favoriteListChecked = null;
       _favoriteLibraryAlbumIds = const {};
     }
     _favoriteListSource = source;
     _favoriteListAccount = cacheSpace(source.id);
     _favoriteListBusy = true;
     notifyListeners();
+    bool current() => !_disposed &&
+        generation == _favoriteListGeneration &&
+        _sameFavoriteList;
     try {
       final prefix = '@${source.id}/';
       final ids = [
@@ -5164,21 +5290,23 @@ class AppState extends ChangeNotifier {
           if (album.id.startsWith(prefix)) album.id.substring(prefix.length),
       ];
       final value = await source.raw(appleFavoriteListOp, {'ids': ids});
-      if (generation != _favoriteListGeneration || !_sameFavoriteList) return;
+      if (!current()) return;
       if (value is! List) throw StateError(L.stateLoadFailed);
       _favoriteLibraryAlbumIds = {
         for (final id in value)
-          if (id is String) '@${source.id}/$id',
+          if (id is String) '$prefix$id',
       };
-      if (enable) _favoriteOnly = true;
+      _favoriteListChecked = DateTime.now();
+      if (_favoriteFilterRequested) _favoriteOnly = true;
       _albumOrderInput = null;
     } catch (e) {
-      if (enable && generation == _favoriteListGeneration && _sameFavoriteList) {
+      if (current() && _favoriteFilterRequested) {
         showToast(albumFavoriteError(e));
       }
     } finally {
-      if (generation == _favoriteListGeneration) {
+      if (!_disposed && generation == _favoriteListGeneration) {
         _favoriteListBusy = false;
+        _favoriteFilterRequested = false;
         notifyListeners();
       }
     }
