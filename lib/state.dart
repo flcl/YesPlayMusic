@@ -5060,8 +5060,11 @@ class AppState extends ChangeNotifier {
     final split = appAlbumId.indexOf('/');
     if (!appAlbumId.startsWith('@') || split <= 1) return null;
     final source = sources[appAlbumId.substring(1, split)];
-    if (source is! PluginSource || !source.can(appleFavoriteStatusOp) ||
-        !source.can(appleFavoriteSetOp)) return null;
+    if (source is! PluginSource ||
+        !source.can(appleFavoriteStatusOp) ||
+        !source.can(appleFavoriteSetOp)) {
+      return null;
+    }
     return source;
   }
 

@@ -57,7 +57,7 @@ class _AlbumFavoriteButtonState extends State<AlbumFavoriteButton> {
       if (mounted) setState(() => _favorite = confirmed);
     } catch (_) {
       if (mounted) {
-        widget.app.showToast(context.l10n.appleAlbumFavoriteUnconfirmed);
+        showToast(context.l10n.appleAlbumFavoriteUnconfirmed);
         // A write can succeed even when read-back fails. Re-read rather than
         // presenting the previous value as certain.
         await _load();
