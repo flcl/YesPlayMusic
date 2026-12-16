@@ -361,6 +361,11 @@ class _CoverflowPageState extends State<CoverflowPage>
     final l = context.l10n;
     final lib = app.library;
     final locale = Localizations.localeOf(context);
+    final previousItems = _items;
+    final previousAlbum = _tab == 1 && _itemsTab == _tab &&
+            _target < previousItems.length
+        ? previousItems[_target].route
+        : null;
     final items = _itemsFor(app, l, locale);
     final n = items.length;
     final trackKey = app.hasQueue ? app.track.key : null;
@@ -375,8 +380,16 @@ class _CoverflowPageState extends State<CoverflowPage>
       _target = _start(app, items);
       _anim.value = _target.toDouble();
     } else {
-      if (_target >= n) {
-        // The library shrank after reloading
+      if (previousAlbum != null && !identical(previousItems, items)) {
+        final retained = items.indexWhere((it) => it.route == previousAlbum);
+        final next = retained >= 0 ? retained : math.min(_target, n - 1);
+        if (next != _target || retained < 0) {
+          _drag = null;
+          _target = next;
+          _anim.value = next.toDouble();
+        }
+      } else if (_target >= n) {
+        // The library shrank after reloading.
         _target = n - 1;
         _anim.value = _target.toDouble();
       }

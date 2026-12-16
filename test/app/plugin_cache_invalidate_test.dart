@@ -93,4 +93,66 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     await pumpEventQueue();
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('Apple album deletion keeps the current sort and selection while pages reload', () async {
+    final dir = writeFixture(AppState.pluginsDir(), id: 'apple-music-catalog');
+    File(p.join(dir, 'index.js')).writeAsStringSync(r'''
+let removed = false;
+let secondPageStarted = false;
+let resume;
+export function paginating() { return secondPageStarted; }
+export function finishPages() { resume?.(); }
+const album = id => ({id, name: id, added: '2026-12-01'});
+export async function library({kind, offset}) {
+  if (kind !== 'albums') return { [kind]: [], more: false };
+  if (!removed) {
+    return { albums: [album('a'), album('b'), album('c'), album('d')], more: false };
+  }
+  if (offset === 0) {
+    // A lagging page returns the recently deleted row and a later album first.
+    return { albums: [album('d'), album('b')], more: true };
+  }
+  secondPageStarted = true;
+  await new Promise(resolve => { resume = resolve; });
+  return { albums: [album('c'), album('a')], more: false };
+}
+export function saveAlbum({id, on}) {
+  if (id !== 'b' || on) throw new Error('unexpected mutation');
+  removed = true;
+  host.cache.invalidate('library/albums');
+}
+''');
+    final app = AppState();
+    addTearDown(app.dispose);
+    await app.loadPlugins();
+    final plugin = app.plugins.singleWhere((s) => s.dir == dir);
+    app.setSource(plugin.id);
+    app.setAlbumSort(LibraryAlbumSort.added);
+    final first = app.library!;
+    await _waitFor(() => first.albums.length == 4 && first.loading.isEmpty);
+
+    List<String> displayed() => [
+      for (final a in app.orderedLibraryAlbums(app.library!.albums)) a.title,
+    ];
+    expect(displayed(), ['a', 'b', 'c', 'd']);
+    final deleted = first.albums.singleWhere((a) => a.title == 'b');
+    app.shelfId = deleted.id;
+    final observed = <List<String>>[];
+    app.addListener(() => observed.add(displayed()));
+    await app.toggleSaveAlbum(deleted);
+    expect(displayed(), ['a', 'c', 'd']);
+    expect(app.shelfId, endsWith('/c'));
+    await _waitFor(() async => await plugin.invoke('paginating') == true);
+    expect(displayed(), ['a', 'c', 'd']);
+    expect(app.library!.refreshing, isTrue);
+    await plugin.invoke('finishPages');
+    await _waitFor(() => !app.library!.refreshing);
+    expect(app.albumSort, LibraryAlbumSort.added);
+    expect(displayed(), ['a', 'c', 'd']);
+    expect(app.isAlbumSaved(deleted), isFalse);
+    expect(app.shelfId, endsWith('/c'));
+    expect(observed.where((ids) => ids.length < 3), isEmpty);
+    expect(observed.where((ids) => ids.isNotEmpty && ids.first != 'a'), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
 }

@@ -1720,8 +1720,15 @@ class AppState extends ChangeNotifier {
 
     final library =
         all || apiPaths.any((x) => x == 'library' || x.startsWith('library/'));
-    if (library && _libraries.remove(source) != null) {
-      notifyListeners();
+    final liveLibrary = _libraries[source];
+    final plugin = sources[source];
+    if (library && liveLibrary != null) {
+      if (plugin is PluginSource && _hasAppleMusicAlbumLibrary(plugin)) {
+        _refreshAppleLibrarySnapshot(plugin, liveLibrary);
+      } else {
+        _libraries.remove(source);
+        notifyListeners();
+      }
     }
     final playlist =
         all ||
@@ -1847,6 +1854,10 @@ class AppState extends ChangeNotifier {
     if (lib.refreshing || lib.loading.isNotEmpty) return;
     final now = DateTime.now();
     if (now.difference(lib.loadedAt) < const Duration(seconds: 30)) return;
+    if (_hasAppleMusicAlbumLibrary(s)) {
+      _refreshAppleLibrarySnapshot(s, lib);
+      return;
+    }
     lib.loadedAt = now;
     lib.refreshing = true;
     _loadPluginLibrary(
@@ -1855,6 +1866,27 @@ class AppState extends ChangeNotifier {
       s.can(Op.library),
       () => _libraries[s.id] != lib,
     ).whenComplete(() => lib.refreshing = false);
+  }
+
+  /// Apple's save/remove operation can invalidate the library before its
+  /// write reply (or while a previous read is still in flight). Never replace
+  /// the visible album shelf with an empty or half-paged snapshot.
+  void _refreshAppleLibrarySnapshot(PluginSource source, SourceLibrary visible) {
+    final next = SourceLibrary()
+      ..tracks = visible.tracks
+      ..albums = visible.albums
+      ..playlists = visible.playlists
+      ..artists = visible.artists
+      ..refreshing = true;
+    final account = cacheSpace(source.id);
+    _libraries[source.id] = next;
+    bool stale() =>
+        _disposed || _libraries[source.id] != next ||
+        account != cacheSpace(source.id);
+    unawaited(
+      _loadPluginLibrary(source, next, true, stale, retainSnapshot: true)
+          .whenComplete(() => next.refreshing = false),
+    );
   }
 
   /// Refetches the library while on the library or Coverflow page: called when entering those pages and when the window comes to the front.
@@ -1974,8 +2006,9 @@ class AppState extends ChangeNotifier {
     PluginSource s,
     SourceLibrary lib,
     bool whole,
-    bool Function() stale,
-  ) async {
+    bool Function() stale, {
+    bool retainSnapshot = false,
+  }) async {
     List<m.Artist> artists = const [];
     void artistsChanged() {
       lib.artists = _libraryArtists(s.id, lib, artists);
@@ -1999,12 +2032,15 @@ class AppState extends ChangeNotifier {
       required void Function(List<T> items) show,
     }) async {
       final key = '${cacheSpace(s.id)}/library/$name';
-      final had = (await cache.read(key, Policies.mine))?.data;
+      Iterable<Object?> withoutRemoved(List<Object?> rows) => name == 'albums'
+          ? _withoutRecentlyRemovedAppleAlbums(s, rows)
+          : rows;
+      final had = retainSnapshot ? null : (await cache.read(key, Policies.mine))?.data;
       if (stale()) return;
       lib.errors.remove(name);
       if (had is List) {
         try {
-          show(each(had, parse));
+          show(each(withoutRemoved(had).toList(), parse));
           artistsChanged();
           if (name == 'albums' &&
               sourceId == s.id &&
@@ -2014,15 +2050,15 @@ class AppState extends ChangeNotifier {
         } catch (_) {
           // Treat a stored copy in the wrong format as missing
         }
-      } else {
+      } else if (!retainSnapshot) {
         lib.loading.add(name);
       }
-      notifyListeners();
+      if (!retainSnapshot) notifyListeners();
       final all = <Object?>[];
       final publisher = LibraryPagePublisher<T>(
         publish: show,
         notify: notifyListeners,
-        progressive: had is! List,
+        progressive: !retainSnapshot && had is! List,
       );
       var publishAtEnd = false;
       try {
@@ -2036,7 +2072,7 @@ class AppState extends ChangeNotifier {
               (field == null ? v : (v as Map?)?[field]) as List? ?? const [];
           all.addAll(items);
           publisher.addAll([
-            for (final x in items)
+            for (final x in withoutRemoved(items))
               if (x is Map) parse(x.cast<String, Object?>()),
           ]);
           final more =
@@ -2045,13 +2081,13 @@ class AppState extends ChangeNotifier {
           if (!more || items.isEmpty) break;
         }
         if (!stale()) {
-          cache.put(key, Policies.mine, all);
+          cache.put(key, Policies.mine, withoutRemoved(all).toList());
           publisher.finish(publish: true);
           artistsChanged();
         }
       } catch (e) {
-        publishAtEnd = had is! List;
-        if (had is! List) lib.errors[name] = e;
+        publishAtEnd = !retainSnapshot && had is! List;
+        if (publishAtEnd) lib.errors[name] = e;
       } finally {
         publisher.finish(publish: publishAtEnd && !stale());
         lib.loading.remove(name);
@@ -2059,6 +2095,7 @@ class AppState extends ChangeNotifier {
       }
     }
 
+    List<Album>? refreshedAlbums;
     await Future.wait([
       if (whole)
         snap(
@@ -2084,14 +2121,31 @@ class AppState extends ChangeNotifier {
           params: whole ? const {'kind': 'albums'} : const {},
           field: whole ? 'albums' : null,
           parse: album,
-          show: (items) => lib.albums = items,
+          show: (items) {
+            if (retainSnapshot) {
+              refreshedAlbums = items;
+            } else {
+              lib.albums = _visibleAppleAlbums(s, items);
+            }
+          },
         ).then((_) async {
           if (stale()) return;
-          if (sourceId == s.id &&
+          if (retainSnapshot) {
+            final next = refreshedAlbums;
+            if (next == null) return;
+            // Enrich release dates offscreen too, so release-time sorting
+            // doesn't jump once for album pages and a second time for dates.
+            final staged = SourceLibrary()..albums = next;
+            await _fillReleased(s, staged, stale);
+            if (stale()) return;
+            lib.albums = _visibleAppleAlbums(s, staged.albums);
+          } else {
+            await _fillReleased(s, lib, stale);
+          }
+          if (!stale() && sourceId == s.id &&
               (path.startsWith('/library') || path.startsWith('/coverflow'))) {
             _warmFavoriteLibrary();
           }
-          await _fillReleased(s, lib, stale);
         }),
       if (s.can(Op.playlists))
         snap(
@@ -4537,21 +4591,66 @@ class AppState extends ChangeNotifier {
       source.can(Op.library) &&
       source.can(Op.saveAlbum);
 
+  // Apple's paged reads can briefly lag a successful delete. Mask that album
+  // across cache reads and in-flight refreshes without masking a newer account.
+  final _appleAlbumRemovalUntil = <String, DateTime>{};
+
+  bool _recentlyRemovedAppleAlbum(Source source, String id) {
+    final key = '${cacheSpace(source.id)}/$id';
+    final until = _appleAlbumRemovalUntil[key];
+    if (until == null) return false;
+    if (DateTime.now().isBefore(until)) return true;
+    _appleAlbumRemovalUntil.remove(key);
+    return false;
+  }
+
+  Iterable<Object?> _withoutRecentlyRemovedAppleAlbums(
+    Source source,
+    List<Object?> rows,
+  ) => !_hasAppleMusicAlbumLibrary(source)
+      ? rows
+      : rows.where(
+          (row) => row is! Map ||
+              !_recentlyRemovedAppleAlbum(source, '@${source.id}/${row['id']}'),
+        );
+
+  List<Album> _visibleAppleAlbums(Source source, List<Album> albums) =>
+      !_hasAppleMusicAlbumLibrary(source)
+      ? albums
+      : List.unmodifiable(
+          albums.where((album) => !_recentlyRemovedAppleAlbum(source, album.id)),
+        );
+
   void _libraryAlbum(Source s, Album al, bool on) {
     if (_hasAppleMusicAlbumLibrary(s)) {
       final lib = _libraries[s.id];
       if (on) {
-        // Reload after saving: Apple returns a library ID, not the catalog ID
-        // used to add the album, so don't insert a synthetic catalog-ID row.
-        if (s.id == sourceId) {
+        _appleAlbumRemovalUntil.remove('${cacheSpace(s.id)}/${al.id}');
+        // Apple returns a library ID, not the catalog ID used to add it.
+        if (s is PluginSource && lib != null) {
+          _refreshAppleLibrarySnapshot(s, lib);
+        } else if (s.id == sourceId) {
           reloadLibrary();
         } else {
           _libraries.remove(s.id);
         }
-      } else if (lib != null) {
-        lib.albums = List.unmodifiable(lib.albums.where((a) => a.id != al.id));
-        lib.artists = _libraryArtists(s.id, lib, const []);
-        notifyListeners();
+      } else {
+        final now = DateTime.now();
+        _appleAlbumRemovalUntil.removeWhere((_, until) => !now.isBefore(until));
+        _appleAlbumRemovalUntil['${cacheSpace(s.id)}/${al.id}'] =
+            now.add(const Duration(seconds: 60));
+        cache.mutate(
+          '${cacheSpace(s.id)}/library/albums',
+          Policies.mine,
+          (raw) => raw is List
+              ? _withoutRecentlyRemovedAppleAlbums(s, raw).toList()
+              : raw,
+        );
+        if (lib != null) {
+          lib.albums = _visibleAppleAlbums(s, lib.albums);
+          lib.artists = _libraryArtists(s.id, lib, const []);
+          notifyListeners();
+        }
       }
       return;
     }
