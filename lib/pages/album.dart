@@ -23,9 +23,15 @@ Color get _faint =>
     P.dark ? wa(133 / 255) : ba(1 - 113 / 255); // #85858F / #71717A
 
 class AlbumPage extends StatefulWidget {
-  const AlbumPage({super.key, required this.id, this.metadata});
+  const AlbumPage({
+    super.key,
+    required this.id,
+    this.metadata,
+    this.initialMetadata,
+  });
   final String id;
   final Future<AppleAlbumMetadata?>? metadata;
+  final AppleAlbumMetadata? initialMetadata;
 
   @override
   State<AlbumPage> createState() => _AlbumPageState();
@@ -131,8 +137,13 @@ class _AlbumPageState extends State<AlbumPage> {
                         FutureBuilder<AppleAlbumMetadata?>(
                           key: ValueKey(al.id),
                           future: widget.metadata,
+                          initialData: widget.initialMetadata,
                           builder: (_, snapshot) => tx(
-                            albumHeaderLabel(al, l.albumKindAlbum, snapshot.data),
+                            albumHeaderLabel(
+                              al,
+                              l.albumKindAlbum,
+                              snapshot.data ?? widget.initialMetadata,
+                            ),
                             13,
                             w: w700,
                             f: F.semi,
@@ -206,15 +217,23 @@ class _AlbumPageState extends State<AlbumPage> {
                                   ? (saved ? 'check' : 'plus')
                                   : (saved ? 'heart-filled' : 'heart'),
                               tip: favoriteSource != null
-                                  ? (saved ? l.appleAlbumRemoveLibrary : l.appleAlbumAddLibrary)
-                                  : (saved ? l.actionUnsave : l.actionSaveAlbum),
+                                  ? (saved
+                                        ? l.appleAlbumRemoveLibrary
+                                        : l.appleAlbumAddLibrary)
+                                  : (saved
+                                        ? l.actionUnsave
+                                        : l.actionSaveAlbum),
                               on: saved,
                               onTap: (_) => app.toggleSaveAlbum(al),
                             ),
                             if (favoriteSource != null) ...[
                               const SizedBox(width: 10),
                               AlbumFavoriteButton(
-                                key: ValueKey((al.id, app.cacheSpace(favoriteSource.id), favoriteSource)),
+                                key: ValueKey((
+                                  al.id,
+                                  app.cacheSpace(favoriteSource.id),
+                                  favoriteSource,
+                                )),
                                 app: app,
                                 albumId: al.id,
                               ),
@@ -341,7 +360,11 @@ class _AlbumCover extends StatelessWidget {
 }
 
 /// Keep ISO day precision without inventing a month/day from a year.
-String albumHeaderLabel(Album album, String fallback, AppleAlbumMetadata? metadata) {
+String albumHeaderLabel(
+  Album album,
+  String fallback,
+  AppleAlbumMetadata? metadata,
+) {
   final fromSource = album.released?.toIso8601String().split('T').first ?? '';
   final catalogDay = metadata?.releaseDay ?? '';
   final date = fromSource.isNotEmpty
@@ -352,7 +375,11 @@ String albumHeaderLabel(Album album, String fallback, AppleAlbumMetadata? metada
       ? album.year.toString()
       : '';
   final genre = metadata?.genre ?? '';
-  return [genre.isEmpty ? fallback : genre, if (date.isNotEmpty) date].join(' · ');
+  return [
+    fallback,
+    if (date.isNotEmpty) date,
+    if (genre.isNotEmpty) genre,
+  ].join(' · ');
 }
 
 /// Bottom of the list: release date (just the year when only the year is known), copyright on the next line.

@@ -1461,16 +1461,29 @@ class RemoteAlbumPage extends StatelessWidget {
         ],
       );
     }
+    final catalogLookup = source == appleNewReleasesSource
+        ? appleCatalogAlbumLookup(id)
+        : null;
+    final catalogMetadata = catalogLookup == null
+        ? null
+        : appleAlbumMetadata(catalogLookup);
     return Loaded<m.AlbumPage>(
       req: DataReq.album(source, id),
       // Remember the converted UI Album; AlbumPage looks it up by id
       onData: (p) => app.putAlbum(source, p),
       placeholder: const AlbumSkeleton(),
       builder: (_, p) {
-        final lookup = source == appleNewReleasesSource ? appleAlbumLookup(p) : null;
+        final lookup =
+            catalogLookup ??
+            (source == appleNewReleasesSource ? appleAlbumLookup(p) : null);
         return AlbumPage(
           id: '@$source/${p.album.id}',
-          metadata: lookup == null ? null : appleAlbumMetadata(lookup),
+          metadata:
+              catalogMetadata ??
+              (lookup == null ? null : appleAlbumMetadata(lookup)),
+          initialMetadata: lookup == null
+              ? null
+              : cachedAppleAlbumMetadata(lookup),
         );
       },
     );

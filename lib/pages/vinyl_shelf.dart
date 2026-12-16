@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../data.dart';
+import '../l10n/l10n.dart';
 import '../menus.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -387,6 +388,14 @@ class _VinylShelfState extends State<VinylShelf>
                                       album: _albums[i],
                                       distance: i - _position.value,
                                       size: size,
+                                      onPlay:
+                                          i == _index &&
+                                              (i - _position.value).abs() < 0.12
+                                          ? () => context.appRead.playAlbumById(
+                                              center.id,
+                                              shuffled: false,
+                                            )
+                                          : null,
                                       onTap: () {
                                         _focus.requestFocus();
                                         if (i == _index &&
@@ -437,21 +446,31 @@ class _VinylShelfState extends State<VinylShelf>
   }
 }
 
-class _VinylRecord extends StatelessWidget {
+class _VinylRecord extends StatefulWidget {
   const _VinylRecord({
     super.key,
     required this.album,
     required this.distance,
     required this.size,
     required this.onTap,
+    this.onPlay,
   });
 
   final Album album;
   final double distance, size;
   final VoidCallback onTap;
+  final VoidCallback? onPlay;
+
+  @override
+  State<_VinylRecord> createState() => _VinylRecordState();
+}
+
+class _VinylRecordState extends State<_VinylRecord> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final _VinylRecord(:album, :distance, :size, :onTap, :onPlay) = widget;
     final thickness = vinylThickness(size);
     final right = distance > 0;
     return Transform(
@@ -533,13 +552,51 @@ class _VinylRecord extends StatelessWidget {
                 left: thickness,
                 width: size,
                 height: size,
-                child: Tap(
-                  key: ValueKey('vinyl-cover-${album.id}'),
-                  tip: album.title,
-                  selected: distance.abs() < 0.5,
-                  onTap: onTap,
-                  builder: (_, _, _) =>
-                      Cover(album.cover, w: size, h: size, r: 0),
+                child: MouseRegion(
+                  onEnter: (_) => setState(() => _hovered = true),
+                  onExit: (_) => setState(() => _hovered = false),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Tap(
+                        key: ValueKey('vinyl-cover-${album.id}'),
+                        tip: album.title,
+                        selected: distance.abs() < 0.5,
+                        onTap: onTap,
+                        builder: (_, _, _) =>
+                            Cover(album.cover, w: size, h: size, r: 0),
+                      ),
+                      if (_hovered && onPlay != null)
+                        Positioned(
+                          right: (size * 0.035).clamp(8.0, 18.0),
+                          bottom: (size * 0.035).clamp(8.0, 18.0),
+                          child: Tap(
+                            key: ValueKey('vinyl-play-${album.id}'),
+                            tip: context.l10n.actionPlay,
+                            onTap: onPlay,
+                            builder: (_, hover, pressed) => PressScale(
+                              pressed: pressed,
+                              hover: hover,
+                              up: 1.06,
+                              child: Container(
+                                width: (size * 0.12).clamp(34.0, 52.0),
+                                height: (size * 0.12).clamp(34.0, 52.0),
+                                alignment: Alignment.center,
+                                decoration: const BoxDecoration(
+                                  color: white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Ico(
+                                  'play',
+                                  size: 22,
+                                  color: darkInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],

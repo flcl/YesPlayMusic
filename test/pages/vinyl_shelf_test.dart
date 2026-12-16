@@ -18,6 +18,15 @@ class _VinylLibraryApp extends AppState {
   final SourceLibrary library = SourceLibrary();
 }
 
+class _VinylPlaybackApp extends AppState {
+  final played = <(String, bool?)>[];
+
+  @override
+  Future<void> playAlbumById(String id, {bool? shuffled}) async {
+    played.add((id, shuffled));
+  }
+}
+
 void main() {
   setUpAll(prepareEnv);
 
@@ -59,6 +68,65 @@ void main() {
       expect(turn.entry(2, 0) * (right ? 1 : -1), -1);
     }
   });
+
+  testWidgets(
+    'hover reveals play on only the center cover without navigation',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _VinylPlaybackApp();
+      addTearDown(app.dispose);
+      const albums = [
+        Album(
+          id: 'a',
+          title: 'First',
+          artist: '',
+          cover: '',
+          year: 2026,
+          spine: 44,
+        ),
+        Album(
+          id: 'b',
+          title: 'Next',
+          artist: '',
+          cover: '',
+          year: 2026,
+          spine: 44,
+        ),
+      ];
+      await tester.pumpWidget(
+        appFor(app, child: const VinylShelf(albums: albums)),
+      );
+      await tester.pumpAndSettle();
+      final cover = find.byKey(const ValueKey('vinyl-cover-a'));
+      final button = find.byKey(const ValueKey('vinyl-play-a'));
+      expect(button, findsNothing);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(cover));
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      expect(find.byKey(const ValueKey('vinyl-play-b')), findsNothing);
+      final center = tester.getRect(cover).center;
+      final location = tester.getCenter(button);
+      expect(location.dx, greaterThan(center.dx));
+      expect(location.dy, greaterThan(center.dy));
+      final savedRoute = app.path;
+      await mouse.moveTo(location);
+      await tester.pumpAndSettle();
+      expect(button, findsOneWidget);
+      await mouse.down(location);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(app.played, [('a', false)]);
+      expect(app.path, savedRoute);
+      await mouse.moveTo(const Offset(0, 0));
+      await tester.pumpAndSettle();
+      expect(button, findsNothing);
+      await mouse.removePointer();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('horizontal swipe and arrows move the shared album selection', (
     tester,
