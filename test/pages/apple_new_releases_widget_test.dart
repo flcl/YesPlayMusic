@@ -40,28 +40,33 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('recent-first'), findsOneWidget);
+    final weekly = find.byKey(const ValueKey('release-tab-weekly'));
+    final recent = find.byKey(const ValueKey('release-tab-recent'));
+    expect(t.getTopLeft(weekly).dx, lessThan(t.getTopLeft(recent).dx));
+    expect(find.text('weekly-first'), findsOneWidget);
+    expect(find.text('recent-first'), findsNothing);
+    expect(requested, [AppleReleaseSection.weekly]);
     expect(find.text('爵士'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('release-tab-jazz')));
     await t.pumpAndSettle();
     expect(find.text('jazz-first'), findsOneWidget);
-    expect(find.text('recent-first'), findsNothing);
+    expect(find.text('weekly-first'), findsNothing);
     await t.tap(find.byKey(const ValueKey('release-load-more')));
     await t.pumpAndSettle();
     expect(pages, [(AppleReleaseSection.jazz, 100)]);
     expect(find.text('next record'), findsOneWidget);
     expect(find.text('duplicate'), findsNothing);
     expect(find.byKey(const ValueKey('release-load-more')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('release-tab-weekly')));
+    await t.tap(recent);
     await t.pumpAndSettle();
-    expect(find.text('weekly-first'), findsOneWidget);
+    expect(find.text('recent-first'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('release-tab-jazz')));
     await t.pumpAndSettle();
     expect(find.text('next record'), findsOneWidget);
     expect(requested, [
-      AppleReleaseSection.recent,
-      AppleReleaseSection.jazz,
       AppleReleaseSection.weekly,
+      AppleReleaseSection.jazz,
+      AppleReleaseSection.recent,
     ]);
     expect(t.takeException(), isNull);
   });

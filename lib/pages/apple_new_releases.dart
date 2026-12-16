@@ -51,7 +51,14 @@ class _AppleNewReleasesPageState extends State<AppleNewReleasesPage> {
       <AppleReleaseSection, ({AppleNewReleases data, DateTime updated})>{};
   final _feeds = <AppleReleaseSection, _Feed>{};
   final _scrolls = <AppleReleaseSection, RestoredScrollController>{};
-  var _tab = AppleReleaseSection.recent;
+  static const _tabs = [
+    AppleReleaseSection.weekly,
+    AppleReleaseSection.recent,
+    AppleReleaseSection.rnb,
+    AppleReleaseSection.jazz,
+    AppleReleaseSection.upcoming,
+  ];
+  var _tab = _tabs.first;
   bool _pageCheckQueued = false;
   bool get _useCache => widget.loadFeed == null && widget.loadPage == null;
 
@@ -230,7 +237,7 @@ class _AppleNewReleasesPageState extends State<AppleNewReleasesPage> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  for (final section in AppleReleaseSection.values)
+                  for (final section in _tabs)
                     Semantics(
                       selected: section == tab,
                       child: CategoryNavCard(
