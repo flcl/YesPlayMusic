@@ -411,12 +411,12 @@ enum DockArt {
   static let canvasSize = 1024
 
   private static let maskLock = NSLock()
-  private static var mask: CGImage?
+  private static var mask: (image: CGImage, artworkFrame: CGRect)?
   private static var maskTried = false
 
   /// The app icon's best representation at canvas size, loaded once. Nil
   /// when the bundle has no loadable icon.
-  private static func iconMask() -> CGImage? {
+  private static func iconMask() -> (image: CGImage, artworkFrame: CGRect)? {
     maskLock.lock()
     defer { maskLock.unlock() }
     if !maskTried {
@@ -433,14 +433,46 @@ enum DockArt {
       }
       if let image = image {
         var rect = CGRect(origin: .zero, size: CGSize(width: canvasSize, height: canvasSize))
-        mask = image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+        if let alpha = image.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+          let frame = visibleSquare(for: alpha)
+        {
+          mask = (alpha, frame)
+        }
       }
     }
     return mask
   }
 
-  /// Artwork aspect-filled and center-cropped onto the icon canvas, then
-  /// clipped to the icon's alpha silhouette with destination-in blending.
+  /// Ignore the mask's transparent margin and its soft shadow. The center
+  /// scanlines give the flat edges without being affected by the corners.
+  static func visibleSquare(for mask: CGImage) -> CGRect? {
+    let n = canvasSize
+    let mid = n / 2
+    guard let context = CGContext(
+      data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+    ), let data = context.data else { return nil }
+    context.draw(mask, in: CGRect(x: 0, y: 0, width: n, height: n))
+    context.flush()
+    let pixels = data.assumingMemoryBound(to: UInt8.self)
+    func opaque(_ x: Int, _ y: Int) -> Bool {
+      pixels[(y * n + x) * 4 + 3] >= 224
+    }
+    guard let left = (0..<n).first(where: { opaque($0, mid) }),
+      let right = (0..<n).reversed().first(where: { opaque($0, mid) }),
+      let top = (0..<n).first(where: { opaque(mid, $0) }),
+      let bottom = (0..<n).reversed().first(where: { opaque(mid, $0) })
+    else { return nil }
+    let side = CGFloat(min(right - left + 1, bottom - top + 1))
+    guard side > 0 else { return nil }
+    return CGRect(
+      x: CGFloat(left + right + 1) / 2 - side / 2,
+      y: CGFloat(n) - CGFloat(top + bottom + 1) / 2 - side / 2,
+      width: side, height: side)
+  }
+
+  /// Aspect-fit inside the opaque icon area, then apply the existing corners.
   /// Nil when the mask or the artwork can't be rendered; callers treat that
   /// as "no Dock art" and fall back to the default icon.
   static func makeImage(artwork: NSImage) -> NSImage? {
@@ -456,18 +488,19 @@ enum DockArt {
       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     else { return nil }
     ctx.interpolationQuality = .high
-    let scale = max(CGFloat(size) / CGFloat(art.width), CGFloat(size) / CGFloat(art.height))
+    let frame = mask.artworkFrame
+    let scale = min(frame.width / CGFloat(art.width), frame.height / CGFloat(art.height))
     let width = CGFloat(art.width) * scale, height = CGFloat(art.height) * scale
     ctx.saveGState()
     ctx.clip(to: CGRect(x: 0, y: 0, width: size, height: size))
     ctx.draw(
       art,
       in: CGRect(
-        x: (CGFloat(size) - width) / 2, y: (CGFloat(size) - height) / 2,
+        x: frame.midX - width / 2, y: frame.midY - height / 2,
         width: width, height: height))
     ctx.restoreGState()
     ctx.setBlendMode(.destinationIn)
-    ctx.draw(mask, in: CGRect(x: 0, y: 0, width: size, height: size))
+    ctx.draw(mask.image, in: CGRect(x: 0, y: 0, width: size, height: size))
     guard let out = ctx.makeImage() else { return nil }
     return NSImage(cgImage: out, size: NSSize(width: size, height: size))
   }
