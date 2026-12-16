@@ -16,19 +16,58 @@ String vinylShelfLabel(BuildContext context) =>
     ? '黑胶视图'
     : 'Vinyl view';
 
-const vinylSpineWidth = 13.0;
-
-/// Signed distance is measured in albums. Fractional positions smoothly make
-/// the approaching cover turn front-on instead of flipping at selection time.
+/// One camera for the entire rack. Its optical axis goes through the
+/// center cover; translation belongs inside projection, not after it.
 ({double x, double yaw, double scale}) vinylPose(double distance, double size) {
   final d = distance.abs();
-  final open = (1 - d).clamp(0.0, 1.0);
-  final signed = distance.sign;
+  final side = d.clamp(0.0, 1.0);
   return (
-    x: signed * size * (0.36 * d + 0.31 * (1 - open)),
-    yaw: -signed * (1.18 * (1 - open) + 0.12 * (d - 1).clamp(0.0, 1.0)),
-    scale: 1 - 0.12 * d.clamp(0.0, 1.0) - 0.035 * (d - 1).clamp(0.0, 3.0),
+    x: distance.sign * size * (0.90 * side + 0.31 * math.max(0.0, d - 1)),
+    yaw: -distance.sign * (1.17 * side + 0.07 * (d - 1).clamp(0.0, 1.0)),
+    scale: 1 - 0.12 * side - 0.02 * (d - 1).clamp(0.0, 5.0),
   );
+}
+
+double vinylThickness(double size) => size * 0.048;
+Matrix4 vinylSpineTurn(bool right) =>
+    Matrix4.rotationY(right ? math.pi / 2 : -math.pi / 2);
+
+Matrix4 vinylProjection(double distance, double size) {
+  final pose = vinylPose(distance, size);
+  return Matrix4.identity()
+    ..setEntry(3, 2, -1 / (size * 2.65))
+    ..translateByDouble(
+      pose.x,
+      0.0,
+      -size * 0.16 * distance.abs().clamp(0.0, 1.0),
+      1.0,
+    )
+    ..rotateY(pose.yaw)
+    ..scaleByDouble(pose.scale, pose.scale, pose.scale, 1.0);
+}
+
+class VinylGlyph extends CustomPainter {
+  const VinylGlyph(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final edge = size.shortestSide;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = edge * 0.081;
+    canvas.drawCircle(center, edge * 0.40, paint);
+    canvas.drawCircle(center, edge * 0.085, paint);
+    final groove = Rect.fromCircle(center: center, radius: edge * 0.26);
+    canvas.drawArc(groove, 3.5, 1.15, false, paint);
+    canvas.drawArc(groove, 0.36, 1.15, false, paint);
+  }
+
+  @override
+  bool shouldRepaint(VinylGlyph oldDelegate) => oldDelegate.color != color;
 }
 
 class VinylShelf extends StatefulWidget {
@@ -132,7 +171,7 @@ class _VinylShelfState extends State<VinylShelf>
           final size = math.min(
             380.0,
             math.min(
-              box.maxWidth * 0.46,
+              box.maxWidth * 0.38,
               math.max(0.0, box.maxHeight - 122) * 0.72,
             ),
           );
@@ -185,11 +224,15 @@ class _VinylShelfState extends State<VinylShelf>
                 animation: _position,
                 builder: (_, _) {
                   final center = _albums[_index];
+                  final reach = (box.maxWidth / size / 0.62).ceil().clamp(
+                    5,
+                    10,
+                  );
                   final order =
                       <int>[
                         for (
-                          var i = math.max(0, _index - 5);
-                          i <= math.min(_albums.length - 1, _index + 5);
+                          var i = math.max(0, _index - reach);
+                          i <= math.min(_albums.length - 1, _index + reach);
                           i++
                         )
                           i,
@@ -223,32 +266,45 @@ class _VinylShelfState extends State<VinylShelf>
                             ),
                           ),
                         ),
-                        for (final i in order)
-                          Positioned(
-                            key: ValueKey((i, _albums[i].id)),
-                            width: size,
-                            height: size,
-                            left:
-                                (box.maxWidth - size) / 2 +
-                                vinylPose(i - _position.value, size).x,
-                            top:
-                                (box.maxHeight - size) * 0.42 +
-                                math.min(22.0, (i - _position.value).abs() * 5),
-                            child: _VinylRecord(
-                              album: _albums[i],
-                              distance: i - _position.value,
-                              size: size,
-                              onTap: () {
-                                _focus.requestFocus();
-                                if (i == _index &&
-                                    (i - _position.value).abs() < 0.12) {
-                                  _open(i);
-                                } else {
-                                  _settle(i);
-                                }
-                              },
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: box.maxHeight * 0.84 + size * 0.16,
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (bounds) => const LinearGradient(
+                              colors: [
+                                Color(0x00ffffff),
+                                Color(0xffffffff),
+                                Color(0xffffffff),
+                                Color(0x00ffffff),
+                              ],
+                              stops: [0, 0.105, 0.895, 1],
+                            ).createShader(bounds),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                for (final i in order)
+                                  _VinylRecord(
+                                    key: ValueKey((i, _albums[i].id)),
+                                    album: _albums[i],
+                                    distance: i - _position.value,
+                                    size: size,
+                                    onTap: () {
+                                      _focus.requestFocus();
+                                      if (i == _index &&
+                                          (i - _position.value).abs() < 0.12) {
+                                        _open(i);
+                                      } else {
+                                        _settle(i);
+                                      }
+                                    },
+                                  ),
+                              ],
                             ),
                           ),
+                        ),
                         Align(
                           alignment: const Alignment(0, 0.74),
                           child: IgnorePointer(
@@ -280,6 +336,7 @@ class _VinylShelfState extends State<VinylShelf>
 
 class _VinylRecord extends StatelessWidget {
   const _VinylRecord({
+    super.key,
     required this.album,
     required this.distance,
     required this.size,
@@ -292,78 +349,63 @@ class _VinylRecord extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pose = vinylPose(distance, size);
-    final angled = (distance.abs() * 1.8).clamp(0.0, 1.0);
-    final toRight = distance > 0;
-    final spineEdge = toRight ? Alignment.centerLeft : Alignment.centerRight;
-    final matrix = Matrix4.identity()
-      ..setEntry(3, 2, 0.0016)
-      ..rotateY(pose.yaw);
-    return Transform.scale(
-      scale: pose.scale,
-      child: Transform(
-        alignment: Alignment.center,
-        transform: matrix,
-        child: SizedBox.square(
-          dimension: size,
-          child: Tap(
-            tip: album.title,
-            selected: distance.abs() < 0.5,
-            onTap: onTap,
-            builder: (_, _, _) => Stack(
-              fit: StackFit.expand,
-              clipBehavior: Clip.none,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ba(0.26),
-                        blurRadius: 24,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: Cover(album.cover, w: size, h: size, r: 5),
-                ),
-                if (angled > 0.01)
-                  Align(
-                    alignment: spineEdge,
-                    child: FractionalTranslation(
-                      translation: Offset(toRight ? -1 : 1, 0),
-                      child: Transform(
-                        alignment: toRight
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        transform: Matrix4.rotationY(toRight ? 1.0 : -1.0),
-                        child: CoverTone(
-                          coverId: album.cover,
-                          builder: (_, palette) => Container(
-                            width: vinylSpineWidth,
-                            height: size - 5,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: palette.card.withValues(alpha: angled),
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                            child: RotatedBox(
-                              quarterTurns: toRight ? 1 : 3,
-                              child: tx(
-                                album.title,
-                                8,
-                                c: palette.onCard.withValues(alpha: angled),
-                                w: w700,
-                                lines: 1,
-                              ),
+    final thickness = vinylThickness(size);
+    final right = distance > 0;
+    return Transform(
+      alignment: Alignment.center,
+      transform: vinylProjection(distance, size),
+      child: Center(
+        child: SizedBox(
+          width: size + 2 * thickness,
+          height: size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (distance != 0)
+                Positioned(
+                  left: right ? size + thickness : 0,
+                  width: thickness,
+                  height: size,
+                  // Both planes share the cover's full-height edge at z=0.
+                  // An exact 90° turn puts the far edge at z=-thickness.
+                  child: Transform(
+                    alignment: right
+                        ? Alignment.centerLeft
+                        : Alignment.centerRight,
+                    transform: vinylSpineTurn(right),
+                    child: CoverTone(
+                      coverId: album.cover,
+                      builder: (_, palette) => ColoredBox(
+                        color: palette.card,
+                        child: Center(
+                          child: RotatedBox(
+                            quarterTurns: right ? 1 : 3,
+                            child: tx(
+                              album.title,
+                              (thickness * 0.61).clamp(5.0, 11.0),
+                              c: palette.onCard,
+                              w: w700,
+                              lines: 1,
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+              Positioned(
+                left: thickness,
+                width: size,
+                height: size,
+                child: Tap(
+                  tip: album.title,
+                  selected: distance.abs() < 0.5,
+                  onTap: onTap,
+                  builder: (_, _, _) =>
+                      Cover(album.cover, w: size, h: size, r: 0),
+                ),
+              ),
+            ],
           ),
         ),
       ),

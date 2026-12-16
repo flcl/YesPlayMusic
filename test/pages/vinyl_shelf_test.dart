@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart' show MatrixUtils;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
@@ -17,7 +18,35 @@ void main() {
     expect(left.x, -right.x);
     expect(left.yaw, -right.yaw);
     expect(left.scale, right.scale);
+    expect(right.yaw, lessThan(0));
+    final matrix = vinylProjection(1, 320);
+    final outerTop = MatrixUtils.transformPoint(
+      matrix,
+      const Offset(160, -160),
+    );
+    final innerTop = MatrixUtils.transformPoint(
+      matrix,
+      const Offset(-160, -160),
+    );
+    expect(outerTop.dy, lessThan(innerTop.dy));
+    expect(innerTop.dx, greaterThan(160 + 16));
+    expect(vinylThickness(320), closeTo(15.36, 0.001));
     expect(vinylPose(0.35, 320).yaw.abs(), lessThan(right.yaw.abs()));
+  });
+
+  test('the spine turns exactly 90 degrees about the shared cover seam', () {
+    for (final right in [true, false]) {
+      final turn = vinylSpineTurn(right);
+      const seam = Offset(0, -160);
+      expect(MatrixUtils.transformPoint(turn, seam), seam);
+      final far = MatrixUtils.transformPoint(
+        turn,
+        Offset((right ? 1.0 : -1.0) * vinylThickness(320), -160),
+      );
+      expect(far.dx, closeTo(0, 1e-10));
+      expect(far.dy, -160);
+      expect(turn.entry(2, 0) * (right ? 1 : -1), -1);
+    }
   });
 
   testWidgets('horizontal swipe and arrows move the shared album selection', (

@@ -183,7 +183,13 @@ class _LibraryHeader extends StatelessWidget {
               children: [
                 if (active == 'albums') ...[
                   IconBtn(
-                    vinyl ? 'library' : 'music',
+                    vinyl ? 'library' : 'vinyl',
+                    iconBuilder: vinyl
+                        ? null
+                        : (size, color) => CustomPaint(
+                            size: Size.square(size),
+                            painter: VinylGlyph(color),
+                          ),
                     size: BtnSize.m,
                     tip: vinyl
                         ? context.l10n.navLibrary
@@ -739,8 +745,8 @@ class _AlbumsBodyState extends State<_AlbumsBody>
     // Release time: one slot per record like the shelf, newest on the left, so decades of span don't bunch up at one end.
     // Below, label the year at the first record of each year; when space is short, prefer whole decades, then half decades.
     int yearOf(Album a) => sort == LibraryAlbumSort.added
-          ? (a.added?.year ?? 0)
-          : (a.released?.year ?? a.year);
+        ? (a.added?.year ?? 0)
+        : (a.released?.year ?? a.year);
     final cur = yearOf(list[sel]);
     final marks = <TickMark>[
       for (final (i, text, level) in data.marks)

@@ -170,6 +170,7 @@ class IconBtn extends StatelessWidget {
     this.fg,
     this.tip,
     this.tipOnCover = false,
+    this.iconBuilder,
   });
 
   final String icon;
@@ -179,6 +180,7 @@ class IconBtn extends StatelessWidget {
   final bool enabled, onCover, onLightCover, tipOnCover;
   final Color? fg;
   final String? tip;
+  final Widget Function(double size, Color color)? iconBuilder;
 
   /// Directional triangle icons look off-center when geometrically centered in a round button, so they're nudged to center visually.
   static double _opticalDx(String icon) => switch (icon) {
@@ -192,7 +194,10 @@ class IconBtn extends StatelessWidget {
     final active = enabled && onTap != null;
     final c = _btnColors(kind, onCover: onCover, onLightCover: onLightCover);
     final dx = _opticalDx(icon);
-    Widget ico = Ico(icon, size: size.icon, color: fg ?? c.fg);
+    final iconColor = fg ?? c.fg;
+    Widget ico =
+        iconBuilder?.call(size.icon, iconColor) ??
+        Ico(icon, size: size.icon, color: iconColor);
     if (dx != 0) ico = Transform.translate(offset: Offset(dx, 0), child: ico);
     Widget w = Tap(
       onTap: active ? onTap : null,
