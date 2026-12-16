@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart' show ValueKey;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart' show MatrixUtils;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/pages/vinyl_shelf.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/ui/menu.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
 
@@ -29,7 +32,7 @@ void main() {
       const Offset(-160, -160),
     );
     expect(outerTop.dy, lessThan(innerTop.dy));
-    expect(innerTop.dx, greaterThan(160 + 16));
+    expect(innerTop.dx - 160, inExclusiveRange(8, 24));
     expect(vinylThickness(320), closeTo(15.36, 0.001));
     expect(vinylPose(0.35, 320).yaw.abs(), lessThan(right.yaw.abs()));
   });
@@ -72,6 +75,20 @@ void main() {
     await tester.pumpWidget(appFor(app, child: VinylShelf(albums: albums)));
     await tester.pumpAndSettle();
     expect(find.text('Artist 0'), findsOneWidget);
+    final firstCover = find.byKey(const ValueKey('vinyl-cover-album-0'));
+    final caption = find.byKey(const ValueKey('vinyl-caption'));
+    final cover = tester.getRect(firstCover);
+    expect(cover.width, 520);
+    expect(tester.getTopLeft(caption).dy - cover.bottom, 16);
+    await tester.tap(
+      firstCover,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('播放'), findsOneWidget);
+    closeMenu();
+    await tester.pumpAndSettle();
     await tester.timedDrag(
       find.byType(VinylShelf),
       const Offset(-120, 0),

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../cover_color.dart';
 import '../data.dart';
+import '../menus.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -22,8 +23,8 @@ String vinylShelfLabel(BuildContext context) =>
   final d = distance.abs();
   final side = d.clamp(0.0, 1.0);
   return (
-    x: distance.sign * size * (0.90 * side + 0.31 * math.max(0.0, d - 1)),
-    yaw: -distance.sign * (1.17 * side + 0.07 * (d - 1).clamp(0.0, 1.0)),
+    x: distance.sign * size * (0.77 * side + 0.245 * math.max(0.0, d - 1)),
+    yaw: -distance.sign * (1.31 * side + 0.055 * (d - 1).clamp(0.0, 1.0)),
     scale: 1 - 0.12 * side - 0.02 * (d - 1).clamp(0.0, 5.0),
   );
 }
@@ -169,14 +170,15 @@ class _VinylShelfState extends State<VinylShelf>
       child: LayoutBuilder(
         builder: (_, box) {
           final size = math.min(
-            380.0,
-            math.min(
-              box.maxWidth * 0.38,
-              math.max(0.0, box.maxHeight - 122) * 0.72,
-            ),
+            520.0,
+            math.min(box.maxWidth * 0.46, box.maxHeight - 104),
           );
           if (_albums.isEmpty || size < 70) return const SizedBox.expand();
-          final pace = math.max(105.0, size * 0.48);
+          const captionGap = 16.0;
+          const captionHeight = 48.0;
+          const stageBleed = 20.0;
+          final top = (box.maxHeight - size - captionGap - captionHeight) / 2;
+          final pace = math.max(105.0, size * 0.40);
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) {
@@ -267,10 +269,10 @@ class _VinylShelfState extends State<VinylShelf>
                           ),
                         ),
                         Positioned(
-                          top: 0,
+                          top: top - stageBleed,
                           left: 0,
                           right: 0,
-                          height: box.maxHeight * 0.84 + size * 0.16,
+                          height: size + 2 * stageBleed,
                           child: ShaderMask(
                             blendMode: BlendMode.dstIn,
                             shaderCallback: (bounds) => const LinearGradient(
@@ -305,18 +307,23 @@ class _VinylShelfState extends State<VinylShelf>
                             ),
                           ),
                         ),
-                        Align(
-                          alignment: const Alignment(0, 0.74),
+                        Positioned(
+                          left: 16,
+                          right: 16,
+                          top: top + size + captionGap,
                           child: IgnorePointer(
-                            child: SizedBox(
-                              width: math.min(box.maxWidth - 32, size + 150),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  tx(center.title, 22, w: w800, lines: 1),
-                                  const SizedBox(height: 6),
-                                  tx(center.artist, 13, c: P.muted, lines: 1),
-                                ],
+                            child: Center(
+                              child: SizedBox(
+                                key: const ValueKey('vinyl-caption'),
+                                width: math.min(box.maxWidth - 32, size + 150),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    tx(center.title, 24, w: w800, lines: 1),
+                                    const SizedBox(height: 4),
+                                    tx(center.artist, 13, c: P.muted, lines: 1),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -351,6 +358,8 @@ class _VinylRecord extends StatelessWidget {
   Widget build(BuildContext context) {
     final thickness = vinylThickness(size);
     final right = distance > 0;
+    void openMenu(Offset point) =>
+        showMenu(context, point, albumMenu(context, album));
     return Transform(
       alignment: Alignment.center,
       transform: vinylProjection(distance, size),
@@ -375,17 +384,23 @@ class _VinylRecord extends StatelessWidget {
                     transform: vinylSpineTurn(right),
                     child: CoverTone(
                       coverId: album.cover,
-                      builder: (_, palette) => ColoredBox(
-                        color: palette.card,
-                        child: Center(
-                          child: RotatedBox(
-                            quarterTurns: right ? 1 : 3,
-                            child: tx(
-                              album.title,
-                              (thickness * 0.61).clamp(5.0, 11.0),
-                              c: palette.onCard,
-                              w: w700,
-                              lines: 1,
+                      builder: (_, palette) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onTap,
+                        onSecondaryTapUp: (event) =>
+                            openMenu(event.globalPosition),
+                        child: ColoredBox(
+                          color: palette.card,
+                          child: Center(
+                            child: RotatedBox(
+                              quarterTurns: right ? 1 : 3,
+                              child: tx(
+                                album.title,
+                                (thickness * 0.61).clamp(5.0, 11.0),
+                                c: palette.onCard,
+                                w: w700,
+                                lines: 1,
+                              ),
                             ),
                           ),
                         ),
@@ -398,7 +413,9 @@ class _VinylRecord extends StatelessWidget {
                 width: size,
                 height: size,
                 child: Tap(
+                  key: ValueKey('vinyl-cover-${album.id}'),
                   tip: album.title,
+                  onMenu: openMenu,
                   selected: distance.abs() < 0.5,
                   onTap: onTap,
                   builder: (_, _, _) =>
