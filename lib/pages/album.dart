@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../menus.dart';
 import '../music/models.dart' as m;
 import '../music/source.dart';
+import '../net/apple_album_metadata.dart';
 import '../shell.dart' show MiniPlayer;
 import '../state.dart';
 import '../theme.dart';
@@ -22,8 +23,9 @@ Color get _faint =>
     P.dark ? wa(133 / 255) : ba(1 - 113 / 255); // #85858F / #71717A
 
 class AlbumPage extends StatefulWidget {
-  const AlbumPage({super.key, required this.id});
+  const AlbumPage({super.key, required this.id, this.metadata});
   final String id;
+  final Future<AppleAlbumMetadata?>? metadata;
 
   @override
   State<AlbumPage> createState() => _AlbumPageState();
@@ -90,12 +92,6 @@ class _AlbumPageState extends State<AlbumPage> {
     }
     final saved = app.isAlbumSaved(al);
     final favoriteSource = app.albumFavoriteSource(al.id);
-    final kind = switch (al.kind.trim().toLowerCase()) {
-      'single' => l.albumKindSingle,
-      'ep' => 'EP',
-      'compilation' => l.albumKindCompilation,
-      _ => l.albumKindAlbum,
-    };
     final rows = [
       for (final t in app.albumTracks(al.id) ?? const <Track>[]) (t, ''),
     ];
@@ -132,12 +128,16 @@ class _AlbumPageState extends State<AlbumPage> {
                         const SizedBox(height: 36),
                         Flexible(child: _AlbumCover(id: al.cover)),
                         const SizedBox(height: 16),
-                        tx(
-                          al.year > 0 ? '$kind · ${al.year}' : kind,
-                          13,
-                          w: w700,
-                          f: F.semi,
-                          c: _muted,
+                        FutureBuilder<AppleAlbumMetadata?>(
+                          key: ValueKey(al.id),
+                          future: widget.metadata,
+                          builder: (_, snapshot) => tx(
+                            albumHeaderLabel(al, l.albumKindAlbum, snapshot.data),
+                            13,
+                            w: w700,
+                            f: F.semi,
+                            c: _muted,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Transform.translate(
@@ -338,6 +338,21 @@ class _AlbumCover extends StatelessWidget {
       },
     ),
   );
+}
+
+/// Keep ISO day precision without inventing a month/day from a year.
+String albumHeaderLabel(Album album, String fallback, AppleAlbumMetadata? metadata) {
+  final fromSource = album.released?.toIso8601String().split('T').first ?? '';
+  final catalogDay = metadata?.releaseDay ?? '';
+  final date = fromSource.isNotEmpty
+      ? fromSource
+      : catalogDay.isNotEmpty
+      ? catalogDay
+      : album.year > 0
+      ? album.year.toString()
+      : '';
+  final genre = metadata?.genre ?? '';
+  return [genre.isEmpty ? fallback : genre, if (date.isNotEmpty) date].join(' · ');
 }
 
 /// Bottom of the list: release date (just the year when only the year is known), copyright on the next line.

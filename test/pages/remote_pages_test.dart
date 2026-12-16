@@ -23,14 +23,13 @@ class _Demo extends Source {
     this.fail = false,
     this.albumCount = 0,
     this.albumArtistCount = 1,
-    this.albumKind = '',
     this.artistImage = '',
     this.profileImage = '',
     this.failArtist = false,
   });
   final bool fail;
   final int albumCount, albumArtistCount;
-  final String artistImage, profileImage, albumKind;
+  final String artistImage, profileImage;
   final bool failArtist;
   int artistCalls = 0;
 
@@ -83,7 +82,6 @@ class _Demo extends Source {
                 m.Artist(id: 'a$i', name: 'Guest Artist $i'),
             ],
             released: '2022-12-09',
-            kind: albumKind,
             copyright: '℗ 2022 Demo Records',
           ),
           tracks: [for (var i = 0; i < 10; i++) _track(i)],
@@ -154,7 +152,6 @@ void main() {
     bool fail = false,
     int albumCount = 0,
     int albumArtistCount = 1,
-    String albumKind = '',
     String artistImage = '',
     String profileImage = '',
     bool failArtist = false,
@@ -169,7 +166,6 @@ void main() {
         fail: fail,
         albumCount: albumCount,
         albumArtistCount: albumArtistCount,
-        albumKind: albumKind,
         artistImage: artistImage,
         profileImage: profileImage,
         failArtist: failArtist,
@@ -179,21 +175,6 @@ void main() {
     await t.pumpWidget(appFor(app));
     await _frames(t);
     return app;
-  }
-
-  for (final (kind, label) in [
-    ('single', '单曲'),
-    ('ep', 'EP'),
-    ('compilation', '合集'),
-    ('', '专辑'),
-  ]) {
-    testWidgets('album header renders release type: $label', (t) async {
-      final app = await boot(t, albumKind: kind);
-      app.open('/album/@demo/al1');
-      await _frames(t);
-      expect(find.text('$label · 2022'), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
   }
 
   final pages = {

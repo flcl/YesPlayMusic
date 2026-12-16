@@ -14,6 +14,8 @@ import '../menus.dart';
 import '../music/models.dart' as m;
 import '../cache/requests.dart';
 import '../music/source.dart';
+import '../net/apple_album_metadata.dart';
+import '../net/apple_new_releases.dart' show appleNewReleasesSource;
 import '../state.dart';
 import '../theme.dart';
 import '../ui.dart';
@@ -1464,7 +1466,13 @@ class RemoteAlbumPage extends StatelessWidget {
       // Remember the converted UI Album; AlbumPage looks it up by id
       onData: (p) => app.putAlbum(source, p),
       placeholder: const AlbumSkeleton(),
-      builder: (_, p) => AlbumPage(id: '@$source/${p.album.id}'),
+      builder: (_, p) {
+        final lookup = source == appleNewReleasesSource ? appleAlbumLookup(p) : null;
+        return AlbumPage(
+          id: '@$source/${p.album.id}',
+          metadata: lookup == null ? null : appleAlbumMetadata(lookup),
+        );
+      },
     );
   }
 }
