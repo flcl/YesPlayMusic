@@ -33,7 +33,9 @@ AppleAlbumLookup? appleAlbumLookup(AlbumPage album) {
     if (url == null ||
         url.scheme != 'https' ||
         url.authority != 'music.apple.com' ||
-        url.pathSegments.length < 3) continue;
+        url.pathSegments.length < 3) {
+      continue;
+    }
     final country = url.pathSegments.first;
     final id = track.id;
     if (!_country.hasMatch(country) || !_digits.hasMatch(id)) continue;
