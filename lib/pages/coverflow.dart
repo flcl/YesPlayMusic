@@ -222,7 +222,12 @@ class _CoverflowPageState extends State<CoverflowPage>
     final lib = app.library;
     final Object? src = lib == null
         ? null
-        : [lib.tracks, app.orderedLibraryAlbums(lib.albums), lib.playlists, lib.artists][_tab];
+        : [
+            lib.tracks,
+            app.orderedLibraryAlbums(lib.albums),
+            lib.playlists,
+            lib.artists,
+          ][_tab];
     if (_itemsTab == _tab &&
         identical(src, _itemsSrc) &&
         _itemsLocale == locale) {
@@ -362,8 +367,8 @@ class _CoverflowPageState extends State<CoverflowPage>
     final lib = app.library;
     final locale = Localizations.localeOf(context);
     final previousItems = _items;
-    final previousAlbum = _tab == 1 && _itemsTab == _tab &&
-            _target < previousItems.length
+    final previousAlbum =
+        _tab == 1 && _itemsTab == _tab && _target < previousItems.length
         ? previousItems[_target].route
         : null;
     final items = _itemsFor(app, l, locale);
@@ -435,8 +440,6 @@ class _CoverflowPageState extends State<CoverflowPage>
           _goTo(_target - 1);
         } else if (e.logicalKey == LogicalKeyboardKey.arrowRight) {
           _goTo(_target + 1);
-        } else if (e.logicalKey == LogicalKeyboardKey.escape) {
-          app.back();
         } else if (e.logicalKey == LogicalKeyboardKey.space) {
           app.togglePlay();
         } else if (e.logicalKey == LogicalKeyboardKey.enter && cur != null) {

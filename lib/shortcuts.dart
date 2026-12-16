@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'l10n/l10n.dart';
 import 'shortcut_config.dart';
 import 'state.dart';
+import 'ui/modal_depth.dart';
 
 export 'shortcut_config.dart';
 
@@ -112,10 +113,23 @@ final List<AppShortcut> builtInShortcuts = [
     label: (l) => l.shortcutDismissOverlay,
     keys: const ['Esc'],
     activators: const [SingleActivator(LogicalKeyboardKey.escape)],
-    // Only handles Now Playing; dialogs take Esc themselves (passed on to them when unhandled)
     run: (a) {
-      if (!a.npOpen) return false;
-      a.closeNowPlaying();
+      // Let the focused menu, prompt or dialog dismiss itself first.
+      if (appModalDepth.value > 0 ||
+          a.signInPrompt != null ||
+          a.pluginUi.active != null) {
+        return false;
+      }
+      if (a.npOpen) {
+        a.closeNowPlaying();
+        return true;
+      }
+      if (_typing || !a.canBack) return false;
+      final area = a.path.split('/').elementAtOrNull(1);
+      if (area != 'album' && area != 'library' && area != 'coverflow') {
+        return false;
+      }
+      a.back();
       return true;
     },
     whileTyping: true,

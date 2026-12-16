@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/global_shortcuts.dart';
 import 'package:yesplaymusic/shortcuts.dart';
 import 'package:yesplaymusic/state.dart';
+import 'package:yesplaymusic/ui/modal_depth.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -288,6 +289,52 @@ void main() {
   });
 
   group('ShortcutHandler dynamic in-app dispatch', () {
+    testWidgets(
+      'Esc dismisses Now Playing first, then returns from music views',
+      (t) async {
+        final app = AppState();
+        final handler = ShortcutHandler(app)..attach();
+        addTearDown(() {
+          handler.detach();
+          app.dispose();
+        });
+
+        const album = '/album/@apple-music-catalog/cn%3A1';
+        const vinyl = AppState.vinylLibraryPath;
+        app.replace('/home');
+        app.go('/library/songs');
+        app.go('/coverflow/albums');
+        app.go(vinyl);
+        app.go(album);
+        app.openNowPlaying(NpTab.queue);
+        final dialog = AppModalLease()..acquire();
+        try {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          expect(app.npOpen, isTrue);
+          expect(app.path, album);
+        } finally {
+          dialog.release();
+        }
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        expect(app.npOpen, isFalse);
+        expect(app.path, album);
+
+        await t.sendKeyDownEvent(LogicalKeyboardKey.escape);
+        expect(app.path, vinyl);
+        await t.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+        expect(app.path, vinyl);
+        await t.sendKeyUpEvent(LogicalKeyboardKey.escape);
+        for (final path in ['/coverflow/albums', '/library/songs', '/home']) {
+          await t.sendKeyEvent(LogicalKeyboardKey.escape);
+          expect(app.path, path);
+        }
+
+        app.go('/search');
+        await t.sendKeyEvent(LogicalKeyboardKey.escape);
+        expect(app.path, '/search');
+      },
+    );
+
     testWidgets('uses customized in-app binding and respects editingShortcut', (
       t,
     ) async {
