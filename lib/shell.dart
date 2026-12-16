@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'cover_color.dart';
 import 'data.dart';
 import 'l10n/l10n.dart';
 import 'menus.dart';
@@ -226,8 +227,10 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     final app = context.app;
     _syncWindowPrefs(app.keepRunning, context.l10n);
     final full = app.path.startsWith('/coverflow');
+    final vinyl = app.path == '/library/albums/vinyl';
     final underlay = Stack(
       children: [
+        if (vinyl) const Positioned.fill(child: VinylBackdrop()),
         if (full) ...[
           const Positioned.fill(child: RepaintBoundary(child: PageHost())),
           const Positioned(
@@ -270,11 +273,13 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             height: 72,
             child: DragWindow(),
           ),
-          const Positioned(
+          Positioned(
             left: 72,
             right: 0,
             bottom: 0,
-            child: TipScope(child: RepaintBoundary(child: MiniPlayer())),
+            child: TipScope(
+              child: RepaintBoundary(child: MiniPlayer(fadeBackground: !vinyl)),
+            ),
           ),
         ],
       ],
@@ -404,6 +409,38 @@ class _Avatar extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Window-wide cover color behind both the vinyl page and playback controls.
+class VinylBackdrop extends StatelessWidget {
+  const VinylBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final albums = app.orderedLibraryAlbums(app.library?.albums ?? const []);
+    if (albums.isEmpty) return const SizedBox.expand();
+    final album =
+        albums.where((album) => album.id == app.shelfId).firstOrNull ??
+        albums.first;
+    return IgnorePointer(
+      child: CoverTone(
+        coverId: album.cover,
+        builder: (_, palette) {
+          final tone = Color.lerp(
+            P.ground,
+            palette.deep,
+            P.dark ? 0.73 : 0.28,
+          )!;
+          return AnimatedContainer(
+            key: const ValueKey('vinyl-window-color'),
+            duration: const Duration(milliseconds: 320),
+            decoration: BoxDecoration(color: tone),
+          );
+        },
       ),
     );
   }
@@ -926,12 +963,17 @@ class _Seg extends StatelessWidget {
 }
 
 class MiniPlayer extends StatefulWidget {
-  const MiniPlayer({super.key, this.onDark = false, this.collapse = false});
+  const MiniPlayer({
+    super.key,
+    this.onDark = false,
+    this.collapse = false,
+    this.fadeBackground = true,
+  });
 
   /// Clear space below page controls, including the fade above the bar.
   static const bottomInset = 110.0;
 
-  final bool onDark;
+  final bool onDark, fadeBackground;
 
   /// In Coverflow, "Collapse" is added at the far left (final v33); with an empty queue only this part remains
   final bool collapse;
@@ -961,28 +1003,30 @@ class _MiniPlayerState extends State<MiniPlayer> {
       child: Stack(
         children: [
           // Bottom gradient so content fades as it slides under the player bar
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: MiniPlayer.bottomInset,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      fade.withValues(alpha: 0),
-                      fade.withValues(alpha: 0.9),
-                      fade,
-                    ],
-                    stops: const [0, 0.45, 1],
+          if (widget.fadeBackground)
+            Positioned(
+              key: const ValueKey('mini-player-fade'),
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: MiniPlayer.bottomInset,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        fade.withValues(alpha: 0),
+                        fade.withValues(alpha: 0.9),
+                        fade,
+                      ],
+                      stops: const [0, 0.45, 1],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           Positioned(
             left: 0,
             right: 0,

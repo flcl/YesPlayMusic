@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -47,6 +46,32 @@ Matrix4 vinylProjection(double distance, double size) {
     ..scaleByDouble(pose.scale, pose.scale, pose.scale, 1.0);
 }
 
+/// Resolve right-clicks against the painted cover/spine polygons. The
+/// edge-on local spine transform alone has no 2-D area to hit-test.
+bool vinylRecordContains(double distance, double size, Offset point) {
+  final matrix = vinylProjection(distance, size);
+  final half = size / 2;
+  bool hits(Matrix4 transform, double x0, double x1) =>
+      (Path()..addPolygon([
+            for (final p in [
+              Offset(x0, -half),
+              Offset(x1, -half),
+              Offset(x1, half),
+              Offset(x0, half),
+            ])
+              MatrixUtils.transformPoint(transform, p),
+          ], true))
+          .contains(point);
+
+  if (hits(matrix, -half, half)) return true;
+  if (distance == 0) return false;
+  final right = distance > 0;
+  final spine = matrix.clone()
+    ..translateByDouble(right ? half : -half, 0, 0, 1)
+    ..multiply(vinylSpineTurn(right));
+  return hits(spine, 0, (right ? 1 : -1) * vinylThickness(size));
+}
+
 class VinylGlyph extends CustomPainter {
   const VinylGlyph(this.color);
   final Color color;
@@ -82,7 +107,7 @@ class VinylShelf extends StatefulWidget {
 class _VinylShelfState extends State<VinylShelf>
     with SingleTickerProviderStateMixin {
   late final _position = AnimationController.unbounded(vsync: this);
-  Timer? _wheelSettle;
+  late int _stepTarget;
   final _focus = FocusNode();
   bool _dragging = false;
 
@@ -98,6 +123,7 @@ class _VinylShelfState extends State<VinylShelf>
     _position.value = math
         .max(0, _albums.indexWhere((album) => album.id == saved))
         .toDouble();
+    _stepTarget = _index;
   }
 
   @override
@@ -109,26 +135,26 @@ class _VinylShelfState extends State<VinylShelf>
         ? context.appRead.shelfId
         : old[_indexAt(old.length)].id;
     final retained = _albums.indexWhere((album) => album.id == current);
-    _wheelSettle?.cancel();
     _dragging = false;
-    _position.value = (retained >= 0 ? retained : _index).toDouble();
+    _stepTarget = retained >= 0 ? retained : _index;
+    _position.value = _stepTarget.toDouble();
   }
 
   @override
   void dispose() {
-    _wheelSettle?.cancel();
     _position.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  void _settle(num at) {
+  void _settle(num at, {bool wheel = false}) {
     if (_albums.isEmpty) return;
     final index = at.round().clamp(0, _albums.length - 1);
+    _stepTarget = index;
     _position.animateTo(
       index.toDouble(),
-      duration: const Duration(milliseconds: 310),
-      curve: Curves.easeOutCubic,
+      duration: Duration(milliseconds: wheel ? 520 : 310),
+      curve: wheel ? const SpringCurve(bounce: 0.06) : Curves.easeOutCubic,
     );
     final app = context.appRead;
     final id = _albums[index].id;
@@ -157,9 +183,9 @@ class _VinylShelfState extends State<VinylShelf>
           return KeyEventResult.ignored;
         }
         if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          _settle(_index - 1);
+          _settle(_stepTarget - 1);
         } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          _settle(_index + 1);
+          _settle(_stepTarget + 1);
         } else if (event.logicalKey == LogicalKeyboardKey.enter) {
           _open(_index);
         } else {
@@ -182,7 +208,6 @@ class _VinylShelfState extends State<VinylShelf>
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) {
-              _wheelSettle?.cancel();
               _focus.requestFocus();
               _position.stop();
               _dragging = true;
@@ -205,21 +230,15 @@ class _VinylShelfState extends State<VinylShelf>
               behavior: HitTestBehavior.opaque,
               onPointerSignal: (signal) {
                 if (signal is! PointerScrollEvent || _dragging) return;
+                // Match Coverflow: the stronger axis wins; one notch is one
+                // album regardless of delta, and keeps the spring.
                 final delta = signal.scrollDelta;
-                final dx =
-                    delta.dx.abs() >= delta.dy.abs() * 0.5 && delta.dx != 0
-                    ? delta.dx
-                    : delta.dy;
-                if (dx == 0) return;
+                final d = delta.dx.abs() > delta.dy.abs() ? delta.dx : delta.dy;
+                if (d.abs() <= 4) return;
                 GestureBinding.instance.pointerSignalResolver.register(signal, (
                   _,
                 ) {
-                  _move((dx / pace).clamp(-1.4, 1.4));
-                  _wheelSettle?.cancel();
-                  _wheelSettle = Timer(
-                    const Duration(milliseconds: 115),
-                    () => _settle(_index),
-                  );
+                  _settle(_stepTarget + d.sign.toInt(), wheel: true);
                 });
               },
               child: AnimatedBuilder(
@@ -247,63 +266,66 @@ class _VinylShelfState extends State<VinylShelf>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        IgnorePointer(
-                          child: CoverTone(
-                            coverId: center.cover,
-                            builder: (_, palette) => DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: RadialGradient(
-                                  center: const Alignment(0, -0.1),
-                                  radius: 0.79,
-                                  colors: [
-                                    Color.lerp(
-                                      P.ground,
-                                      palette.deep,
-                                      P.dark ? 0.84 : 0.22,
-                                    )!,
-                                    P.ground,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
                         Positioned(
                           top: top - stageBleed,
                           left: 0,
                           right: 0,
                           height: size + 2 * stageBleed,
-                          child: ShaderMask(
-                            blendMode: BlendMode.dstIn,
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: [
-                                Color(0x00ffffff),
-                                Color(0xffffffff),
-                                Color(0xffffffff),
-                                Color(0x00ffffff),
-                              ],
-                              stops: [0, 0.105, 0.895, 1],
-                            ).createShader(bounds),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                for (final i in order)
-                                  _VinylRecord(
-                                    key: ValueKey((i, _albums[i].id)),
-                                    album: _albums[i],
-                                    distance: i - _position.value,
-                                    size: size,
-                                    onTap: () {
-                                      _focus.requestFocus();
-                                      if (i == _index &&
-                                          (i - _position.value).abs() < 0.12) {
-                                        _open(i);
-                                      } else {
-                                        _settle(i);
-                                      }
-                                    },
-                                  ),
-                              ],
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onSecondaryTapUp: (event) {
+                              final center = Offset(
+                                box.maxWidth / 2,
+                                size / 2 + stageBleed,
+                              );
+                              for (final i in order.reversed) {
+                                if (vinylRecordContains(
+                                  i - _position.value,
+                                  size,
+                                  event.localPosition - center,
+                                )) {
+                                  showMenu(
+                                    context,
+                                    event.globalPosition,
+                                    albumMenu(context, _albums[i]),
+                                  );
+                                  break;
+                                }
+                              }
+                            },
+                            child: ShaderMask(
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (bounds) => const LinearGradient(
+                                colors: [
+                                  Color(0x00ffffff),
+                                  Color(0xffffffff),
+                                  Color(0xffffffff),
+                                  Color(0x00ffffff),
+                                ],
+                                stops: [0, 0.105, 0.895, 1],
+                              ).createShader(bounds),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  for (final i in order)
+                                    _VinylRecord(
+                                      key: ValueKey((i, _albums[i].id)),
+                                      album: _albums[i],
+                                      distance: i - _position.value,
+                                      size: size,
+                                      onTap: () {
+                                        _focus.requestFocus();
+                                        if (i == _index &&
+                                            (i - _position.value).abs() <
+                                                0.12) {
+                                          _open(i);
+                                        } else {
+                                          _settle(i);
+                                        }
+                                      },
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -358,8 +380,6 @@ class _VinylRecord extends StatelessWidget {
   Widget build(BuildContext context) {
     final thickness = vinylThickness(size);
     final right = distance > 0;
-    void openMenu(Offset point) =>
-        showMenu(context, point, albumMenu(context, album));
     return Transform(
       alignment: Alignment.center,
       transform: vinylProjection(distance, size),
@@ -385,21 +405,48 @@ class _VinylRecord extends StatelessWidget {
                     child: CoverTone(
                       coverId: album.cover,
                       builder: (_, palette) => GestureDetector(
+                        key: ValueKey('vinyl-spine-${album.id}'),
                         behavior: HitTestBehavior.opaque,
                         onTap: onTap,
-                        onSecondaryTapUp: (event) =>
-                            openMenu(event.globalPosition),
                         child: ColoredBox(
                           color: palette.card,
                           child: Center(
                             child: RotatedBox(
                               quarterTurns: right ? 1 : 3,
-                              child: tx(
-                                album.title,
-                                (thickness * 0.61).clamp(5.0, 11.0),
-                                c: palette.onCard,
-                                w: w700,
-                                lines: 1,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      flex: 3,
+                                      child: tx(
+                                        album.title,
+                                        (thickness * 0.61).clamp(5.0, 11.0),
+                                        c: palette.onCard,
+                                        w: w700,
+                                        lines: 1,
+                                      ),
+                                    ),
+                                    if (album.artist.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        flex: 2,
+                                        child: tx(
+                                          album.artist,
+                                          (thickness * 0.57).clamp(5.0, 10.0),
+                                          c: palette.onCard.withValues(
+                                            alpha: 0.68,
+                                          ),
+                                          w: FontWeight.w400,
+                                          lines: 1,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -415,7 +462,6 @@ class _VinylRecord extends StatelessWidget {
                 child: Tap(
                   key: ValueKey('vinyl-cover-${album.id}'),
                   tip: album.title,
-                  onMenu: openMenu,
                   selected: distance.abs() < 0.5,
                   onTap: onTap,
                   builder: (_, _, _) =>

@@ -5,10 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
 import 'package:yesplaymusic/pages/vinyl_shelf.dart';
+import 'package:yesplaymusic/shell.dart';
 import 'package:yesplaymusic/state.dart';
 import 'package:yesplaymusic/ui/menu.dart';
 
 import 'pages_smoke_test.dart' show appFor, prepareEnv;
+
+class _VinylLibraryApp extends AppState {
+  @override
+  final SourceLibrary library = SourceLibrary();
+}
 
 void main() {
   setUpAll(prepareEnv);
@@ -89,6 +95,26 @@ void main() {
     expect(find.text('播放'), findsOneWidget);
     closeMenu();
     await tester.pumpAndSettle();
+    final sideCover = find.byKey(const ValueKey('vinyl-cover-album-1'));
+    final spine = find.byKey(const ValueKey('vinyl-spine-album-1'));
+    expect(
+      find.descendant(of: spine, matching: find.text('Artist 1')),
+      findsOneWidget,
+    );
+    for (final item in [sideCover, spine]) {
+      // Target the painted position: the stage owns 3-D secondary hits.
+      await tester.tapAt(
+        tester.getCenter(item),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('播放'), findsOneWidget);
+      // One artist label on the spine, one in that album's menu header.
+      expect(find.text('Artist 1'), findsNWidgets(2));
+      closeMenu();
+      await tester.pumpAndSettle();
+    }
     await tester.timedDrag(
       find.byType(VinylShelf),
       const Offset(-120, 0),
@@ -102,4 +128,108 @@ void main() {
     expect(find.text('Artist 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'mouse wheel steps one album with a spring and ignores tiny deltas',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = AppState();
+      addTearDown(app.dispose);
+      const a = Album(
+        id: '0',
+        title: 'First',
+        artist: 'First Artist',
+        cover: '',
+        year: 2026,
+        spine: 44,
+      );
+      final albums = [
+        a,
+        for (var i = 1; i < 5; i++)
+          Album(
+            id: '$i',
+            title: 'Title $i',
+            artist: 'Artist $i',
+            cover: '',
+            year: 2026,
+            spine: 44,
+          ),
+      ];
+      await tester.pumpWidget(appFor(app, child: VinylShelf(albums: albums)));
+      await tester.pumpAndSettle();
+      final firstCover = find.byKey(const ValueKey('vinyl-cover-0'));
+      final start = tester.getCenter(firstCover);
+      void scroll(Offset delta) => tester.binding.handlePointerEvent(
+        PointerScrollEvent(
+          kind: PointerDeviceKind.mouse,
+          position: start,
+          scrollDelta: delta,
+        ),
+      );
+      scroll(const Offset(0, 3));
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(firstCover), start);
+      expect(app.shelfId, isEmpty);
+      scroll(const Offset(0, 1200));
+      await tester.pump();
+      expect(app.shelfId, '1');
+      expect(
+        tester.getCenter(firstCover),
+        start,
+      ); // first animation frame, no jump
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(tester.getCenter(firstCover).dx, lessThan(start.dx));
+      scroll(const Offset(120, 1));
+      scroll(const Offset(0, 120));
+      expect(app.shelfId, '3');
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('vinyl-cover-3'))).dx,
+        start.dx,
+      );
+    },
+  );
+
+  testWidgets(
+    'vinyl color fills resized window down through the player and disables only its fade',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _VinylLibraryApp();
+      addTearDown(app.dispose);
+      app.library.albums = const [
+        Album(
+          id: '0',
+          title: 'Example',
+          artist: '',
+          cover: '',
+          year: 2026,
+          spine: 44,
+        ),
+      ];
+      app.go('/library/albums/vinyl');
+      await tester.pumpWidget(appFor(app, child: const Shell()));
+      await tester.pumpAndSettle();
+      final bg = find.byKey(const ValueKey('vinyl-window-color'));
+      expect(tester.getRect(bg), const Rect.fromLTWH(0, 0, 1280, 800));
+      expect(
+        tester.widget<MiniPlayer>(find.byType(MiniPlayer)).fadeBackground,
+        isFalse,
+      );
+      tester.view.physicalSize = const Size(2200, 900);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(bg), const Rect.fromLTWH(0, 0, 2200, 900));
+      app.go('/library/albums');
+      await tester.pumpAndSettle();
+      expect(find.byType(VinylBackdrop), findsNothing);
+      expect(
+        tester.widget<MiniPlayer>(find.byType(MiniPlayer)).fadeBackground,
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
