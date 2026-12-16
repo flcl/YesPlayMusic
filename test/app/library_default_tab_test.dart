@@ -34,8 +34,8 @@ void main() {
     final app1 = AppState();
     addTearDown(app1.dispose);
     expect(app1.libraryDefaultTab, LibraryDefaultTab.albums);
-    expect(app1.defaultLibraryPath, '/library/albums');
-    expect(app1.path, '/library/albums');
+    expect(app1.defaultLibraryPath, AppState.vinylLibraryPath);
+    expect(app1.path, AppState.vinylLibraryPath);
 
     _prefsFile()
       ..parent.createSync(recursive: true)
@@ -43,7 +43,7 @@ void main() {
     final app2 = AppState();
     addTearDown(app2.dispose);
     expect(app2.libraryDefaultTab, LibraryDefaultTab.albums);
-    expect(app2.path, '/library/albums');
+    expect(app2.path, AppState.vinylLibraryPath);
   });
 
   test('persists selection and uses it on next launch', () {
@@ -100,6 +100,18 @@ void main() {
     app.goTab(1);
     expect(app.path, '/library/playlists');
   });
+
+  test(
+    'album default opens vinyl even if the older build last opened home',
+    () {
+      _prefsFile()
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode({'start': '/home'}));
+      final app = AppState();
+      addTearDown(app.dispose);
+      expect(app.path, AppState.vinylLibraryPath);
+    },
+  );
 
   test('manual tab switching in current session is not overridden', () {
     final app = AppState();

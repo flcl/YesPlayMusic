@@ -246,6 +246,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get miniQueue => '再生キュー';
 
   @override
+  String get miniLocatePlayingAlbum => '再生中のアルバムに移動';
+
+  @override
   String get miniOpenNowPlaying => '再生中画面を開く';
 
   @override
@@ -2165,4 +2168,26 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => '失敗';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'お気に入りのみ';
+
+  @override
+  String get appleAlbumsNoFavorites => 'お気に入りのアルバムがありません';
+
+  @override
+  String get appleAlbumFavorite => 'お気に入りに追加';
+
+  @override
+  String get appleAlbumUnfavorite => 'お気に入りから削除';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music でお気に入りの状態を確認できませんでした';
+
+  @override
+  String get appleAlbumAddLibrary => 'ライブラリに追加';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'ライブラリから削除';
 }

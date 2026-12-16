@@ -227,7 +227,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
     final app = context.app;
     _syncWindowPrefs(app.keepRunning, context.l10n);
     final full = app.path.startsWith('/coverflow');
-    final vinyl = app.path == '/library/albums/vinyl';
+    final vinyl = app.path == AppState.vinylLibraryPath;
     final underlay = Stack(
       children: [
         if (vinyl) const Positioned.fill(child: VinylBackdrop()),
@@ -279,7 +279,11 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             bottom: 0,
             child: TipScope(
               child: RepaintBoundary(
-                child: MiniPlayer(fadeBackground: !vinyl, translucent: vinyl),
+                child: MiniPlayer(
+                  fadeBackground: !vinyl,
+                  translucent: vinyl,
+                  locateAlbum: vinyl,
+                ),
               ),
             ),
           ),
@@ -977,12 +981,13 @@ class MiniPlayer extends StatefulWidget {
     this.collapse = false,
     this.fadeBackground = true,
     this.translucent = false,
+    this.locateAlbum = false,
   });
 
   /// Clear space below page controls, including the fade above the bar.
   static const bottomInset = 110.0;
 
-  final bool onDark, fadeBackground, translucent;
+  final bool onDark, fadeBackground, translucent, locateAlbum;
 
   /// In Coverflow, "Collapse" is added at the far left (final v33); with an empty queue only this part remains
   final bool collapse;
@@ -999,6 +1004,13 @@ class _MiniPlayerState extends State<MiniPlayer> {
     final onDark = widget.onDark || translucent;
     final pal = onDark ? Palette.darkPalette : P;
     final fade = onDark ? black : P.ground;
+    Widget fit(Widget row) => widget.locateAlbum
+        ? FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
+            child: row,
+          )
+        : row;
     final collapseSeg = _IconSeg(
       icon: 'chevron-down',
       tip: context.l10n.actionCollapse,
@@ -1046,81 +1058,95 @@ class _MiniPlayerState extends State<MiniPlayer> {
             // Align to the bottom: the expanded volume bar (160) is shorter than this area, so centering would lift the whole player bar.
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (!app.hasQueue)
-                    collapseSeg
-                  else ...[
-                    if (widget.collapse) ...[
-                      collapseSeg,
+              child: fit(
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (!app.hasQueue)
+                      collapseSeg
+                    else ...[
+                      if (widget.collapse) ...[
+                        collapseSeg,
+                        const SizedBox(width: 6),
+                      ],
+                      _NowSeg(onDark: onDark, translucent: translucent),
                       const SizedBox(width: 6),
-                    ],
-                    _NowSeg(onDark: onDark, translucent: translucent),
-                    const SizedBox(width: 6),
-                    // Progress repaints stay inside this section
-                    RepaintBoundary(
-                      child: _LyricSeg(
+                      // Progress repaints stay inside this section
+                      RepaintBoundary(
+                        child: _LyricSeg(
+                          onDark: onDark,
+                          translucent: translucent,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _IconSeg(
+                        icon: 'shuffle',
+                        tip: app.shuffle
+                            ? context.l10n.miniShuffleOn
+                            : context.l10n.actionShuffle,
+                        color: app.shuffle ? accent : pal.muted,
+                        dot: app.shuffle,
                         onDark: onDark,
                         translucent: translucent,
+                        onTap: app.toggleShuffle,
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    _IconSeg(
-                      icon: 'shuffle',
-                      tip: app.shuffle
-                          ? context.l10n.miniShuffleOn
-                          : context.l10n.actionShuffle,
-                      color: app.shuffle ? accent : pal.muted,
-                      dot: app.shuffle,
-                      onDark: onDark,
-                      translucent: translucent,
-                      onTap: app.toggleShuffle,
-                    ),
-                    const SizedBox(width: 6),
-                    _ControlsSeg(onDark: onDark, translucent: translucent),
-                    const SizedBox(width: 6),
-                    _IconSeg(
-                      icon: app.repeatMode == LoopMode.one
-                          ? 'repeat-one'
-                          : 'repeat',
-                      tip: switch (app.repeatMode) {
-                        LoopMode.all => context.l10n.miniRepeatOn,
-                        LoopMode.one => context.l10n.miniRepeatOne,
-                        LoopMode.off => context.l10n.miniRepeatOff,
-                      },
-                      color: app.repeatMode != LoopMode.off
-                          ? accent
-                          : pal.muted,
-                      dot: app.repeatMode != LoopMode.off,
-                      onDark: onDark,
-                      translucent: translucent,
-                      onTap: app.toggleRepeat,
-                    ),
-                    const SizedBox(width: 6),
-                    VolumeSeg(
-                      width: 52,
-                      base: 64,
-                      radius: 22,
-                      bg: translucent ? _miniSurface(false) : pal.floating,
-                      fill: translucent
-                          ? _miniFill
-                          : (pal.dark ? wa(0.18) : ba(0.1)),
-                      shadow: !translucent,
-                      forceDark: onDark,
-                    ),
-                    const SizedBox(width: 6),
-                    _IconSeg(
-                      icon: 'queue',
-                      tip: context.l10n.miniQueue,
-                      color: pal.ink,
-                      onDark: onDark,
-                      translucent: translucent,
-                      onTap: () => app.openNowPlaying(NpTab.queue),
-                    ),
+                      const SizedBox(width: 6),
+                      _ControlsSeg(onDark: onDark, translucent: translucent),
+                      const SizedBox(width: 6),
+                      _IconSeg(
+                        icon: app.repeatMode == LoopMode.one
+                            ? 'repeat-one'
+                            : 'repeat',
+                        tip: switch (app.repeatMode) {
+                          LoopMode.all => context.l10n.miniRepeatOn,
+                          LoopMode.one => context.l10n.miniRepeatOne,
+                          LoopMode.off => context.l10n.miniRepeatOff,
+                        },
+                        color: app.repeatMode != LoopMode.off
+                            ? accent
+                            : pal.muted,
+                        dot: app.repeatMode != LoopMode.off,
+                        onDark: onDark,
+                        translucent: translucent,
+                        onTap: app.toggleRepeat,
+                      ),
+                      const SizedBox(width: 6),
+                      VolumeSeg(
+                        width: 52,
+                        base: 64,
+                        radius: 22,
+                        bg: translucent ? _miniSurface(false) : pal.floating,
+                        fill: translucent
+                            ? _miniFill
+                            : (pal.dark ? wa(0.18) : ba(0.1)),
+                        shadow: !translucent,
+                        forceDark: onDark,
+                      ),
+                      const SizedBox(width: 6),
+                      _IconSeg(
+                        icon: 'queue',
+                        tip: context.l10n.miniQueue,
+                        color: pal.ink,
+                        onDark: onDark,
+                        translucent: translucent,
+                        onTap: () => app.openNowPlaying(NpTab.queue),
+                      ),
+                      if (widget.locateAlbum) ...[
+                        const SizedBox(width: 6),
+                        _IconSeg(
+                          key: const ValueKey('mini-locate-album'),
+                          icon: 'locate',
+                          tip: context.l10n.miniLocatePlayingAlbum,
+                          color: pal.ink,
+                          onDark: onDark,
+                          translucent: translucent,
+                          onTap: app.locatePlayingVinyl,
+                        ),
+                      ],
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1132,6 +1158,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
 
 class _IconSeg extends StatelessWidget {
   const _IconSeg({
+    super.key,
     required this.icon,
     required this.tip,
     required this.color,
@@ -1161,7 +1188,12 @@ class _IconSeg extends StatelessWidget {
             PressScale(
               pressed: p,
               down: 0.86,
-              child: Ico(icon, size: 24, color: color),
+              child: icon == 'locate'
+                  ? CustomPaint(
+                      size: const Size.square(24),
+                      painter: _LocateGlyph(color),
+                    )
+                  : Ico(icon, size: 24, color: color),
             ),
             Positioned(
               top: 46,
@@ -1184,6 +1216,34 @@ class _IconSeg extends StatelessWidget {
       ),
     );
   }
+}
+
+class _LocateGlyph extends CustomPainter {
+  const _LocateGlyph(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1.8;
+    canvas.drawCircle(center, 7, paint);
+    canvas.drawCircle(center, 2, paint);
+    for (final axis in const [
+      Offset(1, 0),
+      Offset(-1, 0),
+      Offset(0, 1),
+      Offset(0, -1),
+    ]) {
+      canvas.drawLine(center + axis * 8, center + axis * 10.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LocateGlyph old) => old.color != color;
 }
 
 class _NowSeg extends StatelessWidget {

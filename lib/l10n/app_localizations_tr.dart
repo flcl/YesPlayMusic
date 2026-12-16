@@ -246,6 +246,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get miniQueue => 'Sıra';
 
   @override
+  String get miniLocatePlayingAlbum => 'Çalan albümü bul';
+
+  @override
   String get miniOpenNowPlaying => 'Şimdi Çalınan\'ı Aç';
 
   @override
@@ -2205,4 +2208,26 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Başarısız';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Yalnızca favoriler';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Favori albüm yok';
+
+  @override
+  String get appleAlbumFavorite => 'Favorilere ekle';
+
+  @override
+  String get appleAlbumUnfavorite => 'Favorilerden çıkar';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music favori durumunu doğrulamadı';
+
+  @override
+  String get appleAlbumAddLibrary => 'Arşive ekle';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Arşivden çıkar';
 }

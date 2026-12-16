@@ -246,6 +246,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get miniQueue => '播放队列';
 
   @override
+  String get miniLocatePlayingAlbum => '定位正在播放的专辑';
+
+  @override
   String get miniOpenNowPlaying => '打开正在播放';
 
   @override
@@ -2152,6 +2155,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => '失败';
+
+  @override
+  String get appleAlbumsFavoritesOnly => '仅喜爱';
+
+  @override
+  String get appleAlbumsNoFavorites => '没有喜爱的专辑';
+
+  @override
+  String get appleAlbumFavorite => '标记为喜爱';
+
+  @override
+  String get appleAlbumUnfavorite => '撤销喜爱';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed => 'Apple Music 未确认喜爱状态';
+
+  @override
+  String get appleAlbumAddLibrary => '加入资料库';
+
+  @override
+  String get appleAlbumRemoveLibrary => '从资料库移除';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2393,6 +2417,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get miniQueue => '播放佇列';
+
+  @override
+  String get miniLocatePlayingAlbum => '定位正在播放的專輯';
 
   @override
   String get miniOpenNowPlaying => '開啟正在播放';
@@ -4301,4 +4328,25 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get pluginDiagnosticsFailed => '失敗';
+
+  @override
+  String get appleAlbumsFavoritesOnly => '只顯示喜好項目';
+
+  @override
+  String get appleAlbumsNoFavorites => '沒有喜好的專輯';
+
+  @override
+  String get appleAlbumFavorite => '標示為喜好項目';
+
+  @override
+  String get appleAlbumUnfavorite => '取消喜好';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed => 'Apple Music 未確認喜好狀態';
+
+  @override
+  String get appleAlbumAddLibrary => '加入資料庫';
+
+  @override
+  String get appleAlbumRemoveLibrary => '從資料庫移除';
 }

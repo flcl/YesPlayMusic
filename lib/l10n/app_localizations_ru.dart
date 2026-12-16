@@ -246,6 +246,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get miniQueue => 'Очередь';
 
   @override
+  String get miniLocatePlayingAlbum => 'Найти воспроизводимый альбом';
+
+  @override
   String get miniOpenNowPlaying => 'Открыть текущий трек';
 
   @override
@@ -2213,4 +2216,26 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Ошибка';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Только избранное';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Нет избранных альбомов';
+
+  @override
+  String get appleAlbumFavorite => 'Добавить альбом в избранное';
+
+  @override
+  String get appleAlbumUnfavorite => 'Убрать из избранного';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music не подтвердила статус избранного';
+
+  @override
+  String get appleAlbumAddLibrary => 'Добавить в медиатеку';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Убрать из медиатеки';
 }

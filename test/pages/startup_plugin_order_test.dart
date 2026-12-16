@@ -136,7 +136,11 @@ void main() {
     required String source,
     required String start,
   }) async {
-    _writePrefs({'source': source, 'start': start});
+    _writePrefs({
+      'source': source,
+      'start': start,
+      if (start == '/home') 'libraryDefaultTab': 'songs',
+    });
     t.view.physicalSize = const Size(1280, 800);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);

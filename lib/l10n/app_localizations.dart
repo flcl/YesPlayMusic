@@ -595,6 +595,12 @@ abstract class AppLocalizations {
   /// **'播放队列'**
   String get miniQueue;
 
+  /// Tooltip for centering the currently playing album on the vinyl shelf
+  ///
+  /// In zh, this message translates to:
+  /// **'定位正在播放的专辑'**
+  String get miniLocatePlayingAlbum;
+
   /// No description provided for @miniOpenNowPlaying.
   ///
   /// In zh, this message translates to:
@@ -3870,6 +3876,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'失败'**
   String get pluginDiagnosticsFailed;
+
+  /// Album filter that shows only Apple Music favorite albums
+  ///
+  /// In zh, this message translates to:
+  /// **'仅喜爱'**
+  String get appleAlbumsFavoritesOnly;
+
+  /// Empty state for the Apple Music album favorites filter
+  ///
+  /// In zh, this message translates to:
+  /// **'没有喜爱的专辑'**
+  String get appleAlbumsNoFavorites;
+
+  /// Marks an album as an Apple Music Favorite
+  ///
+  /// In zh, this message translates to:
+  /// **'标记为喜爱'**
+  String get appleAlbumFavorite;
+
+  /// Removes the Apple Music Favorite mark from an album
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销喜爱'**
+  String get appleAlbumUnfavorite;
+
+  /// Apple Music could not confirm the favorite state or a read is unavailable
+  ///
+  /// In zh, this message translates to:
+  /// **'Apple Music 未确认喜爱状态'**
+  String get appleAlbumFavoriteUnconfirmed;
+
+  /// Adds the album to the Apple Music library; not a Favorite
+  ///
+  /// In zh, this message translates to:
+  /// **'加入资料库'**
+  String get appleAlbumAddLibrary;
+
+  /// Removes the album from the Apple Music library; not just the Favorite mark
+  ///
+  /// In zh, this message translates to:
+  /// **'从资料库移除'**
+  String get appleAlbumRemoveLibrary;
 }
 
 class _AppLocalizationsDelegate

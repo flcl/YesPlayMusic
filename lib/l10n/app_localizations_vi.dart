@@ -246,6 +246,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get miniQueue => 'Danh sách chờ';
 
   @override
+  String get miniLocatePlayingAlbum => 'Đi tới album đang phát';
+
+  @override
   String get miniOpenNowPlaying => 'Mở Đang phát';
 
   @override
@@ -2204,4 +2207,26 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Thất bại';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Chỉ mục yêu thích';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Không có album yêu thích';
+
+  @override
+  String get appleAlbumFavorite => 'Thêm vào mục yêu thích';
+
+  @override
+  String get appleAlbumUnfavorite => 'Bỏ yêu thích';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music chưa xác nhận trạng thái yêu thích';
+
+  @override
+  String get appleAlbumAddLibrary => 'Thêm vào thư viện';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Xóa khỏi thư viện';
 }

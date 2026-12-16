@@ -81,6 +81,7 @@
   "miniRepeatOne": "Repeat One",
   "miniRepeatOff": "Repeat Off",
   "miniQueue": "Queue",
+  "miniLocatePlayingAlbum": "Locate the currently playing album",
   "miniOpenNowPlaying": "Open Now Playing",
   "miniMute": "Mute",
 

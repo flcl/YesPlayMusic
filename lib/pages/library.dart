@@ -195,7 +195,7 @@ class _LibraryHeader extends StatelessWidget {
                         ? context.l10n.navLibrary
                         : vinylShelfLabel(context),
                     onTap: () => app.replace(
-                      vinyl ? '/library/albums' : '/library/albums/vinyl',
+                      vinyl ? '/library/albums' : AppState.vinylLibraryPath,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -217,7 +217,7 @@ class _LibraryHeader extends StatelessWidget {
               showLine: false,
               items: [for (final t in tabs) (t.$1, t.$2)],
               selected: selected,
-              onChanged: (i) => app.replace('/library/${tabs[i].$3}'),
+              onChanged: (i) => app.replace(AppState.libraryPath(tabs[i].$3)),
             ),
           ),
           // Sort control sits left of the Coverflow button (40 wide + 24 gap)
@@ -253,7 +253,11 @@ class _VinylAlbumsBody extends StatelessWidget {
           : context.l10n.libraryNoAlbums,
     );
     if (empty != null || list.isEmpty) return empty ?? const SizedBox();
-    return VinylShelf(albums: list);
+    return VinylShelf(
+      albums: list,
+      openAtPlayback: true,
+      albumsLoading: app.library?.loading.contains('albums') ?? false,
+    );
   }
 }
 

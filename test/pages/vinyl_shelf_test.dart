@@ -241,7 +241,7 @@ void main() {
           .whereType<ShapeDecoration>();
       final surface = tester.widget<VolumeSeg>(volume).bg;
       expect(surface, const Color.fromRGBO(0, 0, 0, 0.26));
-      expect(playerShapes().where((d) => d.color == surface), hasLength(6));
+      expect(playerShapes().where((d) => d.color == surface), hasLength(7));
       expect(
         playerShapes().any((d) => d.shadows?.isNotEmpty ?? false),
         isFalse,
@@ -261,4 +261,122 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'vinyl opens to the recent sleeve, locates current playback, and ignores a missing album',
+    (tester) async {
+      tester.view.physicalSize = const Size(1040, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _VinylLibraryApp();
+      addTearDown(app.dispose);
+      final albums = [
+        for (final (id, title, day) in const [
+          ('a', 'Alpha', 1),
+          ('b', 'Beta', 3),
+          ('c', 'Gamma', 2),
+        ])
+          Album(
+            id: id,
+            title: title,
+            artist: '',
+            cover: '',
+            year: 2026,
+            spine: 44,
+            added: DateTime(2026, 4, day),
+          ),
+      ];
+      Track trackAt(String id) => Track.of(
+        m.Track(
+          id: 'song-$id',
+          source: 'local',
+          name: 'Song $id',
+          album: m.Album(id: id, name: 'Album $id'),
+        ),
+      );
+      app.library.albums = albums.take(2).toList();
+      app.library.loading.add('albums');
+      app.queue = [trackAt('c'), trackAt('a'), trackAt('deleted')];
+      app.go(AppState.vinylLibraryPath);
+      await tester.pumpWidget(appFor(app, child: const Shell()));
+      await tester.pumpAndSettle();
+      final caption = find.byKey(const ValueKey('vinyl-caption'));
+      Finder title(String text) =>
+          find.descendant(of: caption, matching: find.text(text));
+      expect(title('Beta'), findsOneWidget);
+
+      // The recent record arrives on a later page, after initial render.
+      app.update(() {
+        app.library.albums = albums;
+        app.library.loading.remove('albums');
+      });
+      await tester.pumpAndSettle();
+      expect(title('Gamma'), findsOneWidget);
+      expect(app.shelfId, 'c');
+      final locate = find.byKey(const ValueKey('mini-locate-album'));
+      expect(locate, findsOneWidget);
+
+      // Playing something else doesn't move the shelf until asked.
+      app.update(() => app.index = 1);
+      await tester.pumpAndSettle();
+      expect(title('Gamma'), findsOneWidget);
+      await tester.tap(locate);
+      await tester.pump();
+      expect(title('Gamma'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(title('Alpha'), findsOneWidget);
+
+      app.update(() => app.index = 2);
+      await tester.pumpAndSettle();
+      await tester.tap(locate);
+      await tester.pumpAndSettle();
+      expect(title('Alpha'), findsOneWidget);
+
+      app.go('/library/songs');
+      await tester.pumpAndSettle();
+      expect(locate, findsNothing);
+      app.go(AppState.vinylLibraryPath);
+      await tester.pumpAndSettle();
+      // When the recent album was removed, use newest added, not within the
+      // currently selected release/title ordering.
+      expect(title('Beta'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('Apple catalog playback finds only a unique matching library sleeve', () {
+    final app = AppState();
+    addTearDown(app.dispose);
+    const song = m.Track(
+      id: 'song',
+      name: 'Song',
+      source: 'apple-music-catalog',
+      album: m.Album(
+        id: 'cn:123',
+        name: 'Record',
+        imageUrl: 'https://is1-ssl.mzstatic.com/image/thumb/Music/abc/1200x1200cc.jpg',
+      ),
+    );
+    Album sleeve(String id, String image) => Album(
+      id: '@apple-music-catalog/$id',
+      title: 'Record',
+      artist: '',
+      year: 2026,
+      spine: 44,
+      cover:
+          'https://is3-ssl.mzstatic.com/image/thumb/Music/$image/600x600cc.jpg',
+    );
+    expect(
+      app.vinylAlbumFor([
+        sleeve('l.same', 'abc'),
+        sleeve('l.other', 'different'),
+      ], song),
+      '@apple-music-catalog/l.same',
+    );
+    expect(
+      app.vinylAlbumFor([sleeve('l.a', 'abc'), sleeve('l.b', 'abc')], song),
+      isNull,
+    );
+    expect(app.vinylAlbumFor([sleeve('l.other', 'different')], song), isNull);
+  });
 }

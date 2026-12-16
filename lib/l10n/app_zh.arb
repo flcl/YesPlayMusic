@@ -104,6 +104,10 @@
   },
   "miniRepeatOff": "不循环",
   "miniQueue": "播放队列",
+  "miniLocatePlayingAlbum": "定位正在播放的专辑",
+  "@miniLocatePlayingAlbum": {
+    "description": "Tooltip for centering the currently playing album on the vinyl shelf"
+  },
   "miniOpenNowPlaying": "打开正在播放",
   "miniMute": "静音",
 

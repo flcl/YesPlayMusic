@@ -97,8 +97,14 @@ class VinylGlyph extends CustomPainter {
 }
 
 class VinylShelf extends StatefulWidget {
-  const VinylShelf({super.key, required this.albums});
+  const VinylShelf({
+    super.key,
+    required this.albums,
+    this.openAtPlayback = false,
+    this.albumsLoading = false,
+  });
   final List<Album> albums;
+  final bool openAtPlayback, albumsLoading;
 
   @override
   State<VinylShelf> createState() => _VinylShelfState();
@@ -110,6 +116,9 @@ class _VinylShelfState extends State<VinylShelf>
   late int _stepTarget;
   final _focus = FocusNode();
   bool _dragging = false;
+  bool _opening = false;
+  late final AppState _app;
+  late final _openingTrack = _app.vinylOpeningTrack;
 
   List<Album> get _albums => widget.albums;
   int _indexAt(int length) =>
@@ -119,29 +128,92 @@ class _VinylShelfState extends State<VinylShelf>
   @override
   void initState() {
     super.initState();
-    final saved = context.appRead.shelfId;
-    _position.value = math
-        .max(0, _albums.indexWhere((album) => album.id == saved))
-        .toDouble();
-    _stepTarget = _index;
+    _app = context.appRead;
+    _app.vinylLocateRequest.addListener(_locatePlaying);
+    _opening = widget.openAtPlayback;
+    final opening = _opening ? _openingIndex() : null;
+    final saved = _albums.indexWhere((album) => album.id == _app.shelfId);
+    _stepTarget = opening ?? math.max(0, saved);
+    _position.value = _stepTarget.toDouble();
+    if (widget.openAtPlayback) _publishAfterFrame();
+  }
+
+  // An album can arrive on a later page. Don't finalize the latest-album
+  // fallback while the source is still filling its first snapshot.
+  int? _openingIndex() {
+    if (_albums.isEmpty) return null;
+    final id = _app.vinylAlbumFor(_albums, _openingTrack);
+    if (id != null || !widget.albumsLoading) _opening = false;
+    if (id != null) return _albums.indexWhere((a) => a.id == id);
+    final withAdded = _albums.any((a) => a.added != null);
+    DateTime? date(Album a) => withAdded
+        ? a.added
+        : a.released ?? (a.year > 0 ? DateTime(a.year) : null);
+    var best = 0;
+    var newest = date(_albums.first);
+    for (var i = 1; i < _albums.length; i++) {
+      final next = date(_albums[i]);
+      if (next != null && (newest == null || next.isAfter(newest))) {
+        best = i;
+        newest = next;
+      }
+    }
+    return best;
+  }
+
+  void _publishAfterFrame() {
+    if (_albums.isEmpty) return;
+    final id = _albums[_stepTarget].id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _app.path != AppState.vinylLibraryPath ||
+          _albums.isEmpty ||
+          _albums[_stepTarget].id != id) {
+        return;
+      }
+      if (_app.shelfId != id) _app.update(() => _app.shelfId = id);
+    });
+  }
+
+  void _locatePlaying() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _app.path != AppState.vinylLibraryPath) return;
+      final id = _app.vinylAlbumFor(_albums, _app.track.ref);
+      final index = _albums.indexWhere((a) => a.id == id);
+      if (index >= 0) {
+        _dragging = false;
+        // A distant jump still finishes with a short, legible slide.
+        final distance = index - _position.value;
+        if (distance.abs() > 7) _position.value = index - 7 * distance.sign;
+        _settle(index, wheel: true);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void didUpdateWidget(VinylShelf oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.albums, _albums)) return;
+    final changed = !identical(oldWidget.albums, _albums);
+    if (!changed &&
+        (!_opening || oldWidget.albumsLoading == widget.albumsLoading)) {
+      return;
+    }
+    final opening = _opening ? _openingIndex() : null;
     final old = oldWidget.albums;
     final current = old.isEmpty
         ? context.appRead.shelfId
         : old[_indexAt(old.length)].id;
     final retained = _albums.indexWhere((album) => album.id == current);
     _dragging = false;
-    _stepTarget = retained >= 0 ? retained : _index;
+    _stepTarget = opening ?? (retained >= 0 ? retained : _index);
     _position.value = _stepTarget.toDouble();
+    if (widget.openAtPlayback) _publishAfterFrame();
   }
 
   @override
   void dispose() {
+    _app.vinylLocateRequest.removeListener(_locatePlaying);
     _position.dispose();
     _focus.dispose();
     super.dispose();
@@ -149,6 +221,7 @@ class _VinylShelfState extends State<VinylShelf>
 
   void _settle(num at, {bool wheel = false}) {
     if (_albums.isEmpty) return;
+    _opening = false;
     final index = at.round().clamp(0, _albums.length - 1);
     _stepTarget = index;
     _position.animateTo(
@@ -209,6 +282,7 @@ class _VinylShelfState extends State<VinylShelf>
             behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (_) {
               _focus.requestFocus();
+              _opening = false;
               _position.stop();
               _dragging = true;
             },

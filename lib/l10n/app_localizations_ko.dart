@@ -246,6 +246,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get miniQueue => '재생목록';
 
   @override
+  String get miniLocatePlayingAlbum => '재생 중인 앨범으로 이동';
+
+  @override
   String get miniOpenNowPlaying => '지금 재생 중 열기';
 
   @override
@@ -2166,4 +2169,26 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => '실패';
+
+  @override
+  String get appleAlbumsFavoritesOnly => '즐겨찾기만';
+
+  @override
+  String get appleAlbumsNoFavorites => '즐겨찾는 앨범이 없습니다';
+
+  @override
+  String get appleAlbumFavorite => '즐겨찾기에 추가';
+
+  @override
+  String get appleAlbumUnfavorite => '즐겨찾기 취소';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music에서 즐겨찾기 상태를 확인하지 못했습니다';
+
+  @override
+  String get appleAlbumAddLibrary => '보관함에 추가';
+
+  @override
+  String get appleAlbumRemoveLibrary => '보관함에서 제거';
 }

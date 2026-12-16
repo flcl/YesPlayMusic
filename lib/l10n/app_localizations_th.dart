@@ -246,6 +246,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get miniQueue => 'คิวเพลง';
 
   @override
+  String get miniLocatePlayingAlbum => 'ไปยังอัลบั้มที่กำลังเล่น';
+
+  @override
   String get miniOpenNowPlaying => 'เปิดกำลังเล่น';
 
   @override
@@ -2187,4 +2190,26 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'ล้มเหลว';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'เฉพาะรายการโปรด';
+
+  @override
+  String get appleAlbumsNoFavorites => 'ไม่มีอัลบั้มโปรด';
+
+  @override
+  String get appleAlbumFavorite => 'เพิ่มไปยังรายการโปรด';
+
+  @override
+  String get appleAlbumUnfavorite => 'เอาออกจากรายการโปรด';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music ยังไม่ได้ยืนยันสถานะรายการโปรด';
+
+  @override
+  String get appleAlbumAddLibrary => 'เพิ่มไปยังคลัง';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'เอาออกจากคลัง';
 }

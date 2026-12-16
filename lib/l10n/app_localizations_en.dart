@@ -246,6 +246,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miniQueue => 'Queue';
 
   @override
+  String get miniLocatePlayingAlbum => 'Locate the currently playing album';
+
+  @override
   String get miniOpenNowPlaying => 'Open Now Playing';
 
   @override
@@ -2204,4 +2207,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Failed';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Favorites only';
+
+  @override
+  String get appleAlbumsNoFavorites => 'No favorite albums';
+
+  @override
+  String get appleAlbumFavorite => 'Favorite album';
+
+  @override
+  String get appleAlbumUnfavorite => 'Undo favorite';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music did not confirm the favorite status';
+
+  @override
+  String get appleAlbumAddLibrary => 'Add to Library';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Remove from Library';
 }

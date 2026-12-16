@@ -81,6 +81,7 @@
   "miniRepeatOne": "เล่นซ้ำเพลงเดียว",
   "miniRepeatOff": "ไม่เล่นซ้ำ",
   "miniQueue": "คิวเพลง",
+  "miniLocatePlayingAlbum": "ไปยังอัลบั้มที่กำลังเล่น",
   "miniOpenNowPlaying": "เปิดกำลังเล่น",
   "miniMute": "ปิดเสียง",
 

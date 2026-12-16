@@ -81,6 +81,7 @@
   "miniRepeatOne": "한 곡 반복",
   "miniRepeatOff": "반복 끄기",
   "miniQueue": "재생목록",
+  "miniLocatePlayingAlbum": "재생 중인 앨범으로 이동",
   "miniOpenNowPlaying": "지금 재생 중 열기",
   "miniMute": "음소거",
 

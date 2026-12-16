@@ -246,6 +246,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get miniQueue => 'Wachtrij';
 
   @override
+  String get miniLocatePlayingAlbum => 'Album vinden dat nu wordt afgespeeld';
+
+  @override
   String get miniOpenNowPlaying => 'Nu aan het spelen openen';
 
   @override
@@ -2221,4 +2224,26 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Mislukt';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Alleen favorieten';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Geen favoriete albums';
+
+  @override
+  String get appleAlbumFavorite => 'Voeg toe aan favorieten';
+
+  @override
+  String get appleAlbumUnfavorite => 'Verwijder uit favorieten';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music heeft de favorietenstatus niet bevestigd';
+
+  @override
+  String get appleAlbumAddLibrary => 'Voeg toe aan bibliotheek';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Verwijder uit bibliotheek';
 }

@@ -246,6 +246,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get miniQueue => 'Coda';
 
   @override
+  String get miniLocatePlayingAlbum => 'Trova l’album in riproduzione';
+
+  @override
   String get miniOpenNowPlaying => 'Apri In riproduzione';
 
   @override
@@ -2219,4 +2222,26 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Non riuscito';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Solo preferiti';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Nessun album preferito';
+
+  @override
+  String get appleAlbumFavorite => 'Aggiungi ai preferiti';
+
+  @override
+  String get appleAlbumUnfavorite => 'Rimuovi dai preferiti';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music non ha confermato lo stato del preferito';
+
+  @override
+  String get appleAlbumAddLibrary => 'Aggiungi alla libreria';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Rimuovi dalla libreria';
 }

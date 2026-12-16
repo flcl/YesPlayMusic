@@ -246,6 +246,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get miniQueue => 'Antrean';
 
   @override
+  String get miniLocatePlayingAlbum => 'Temukan album yang sedang diputar';
+
+  @override
   String get miniOpenNowPlaying => 'Buka Sedang Diputar';
 
   @override
@@ -2205,4 +2208,26 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Gagal';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Hanya favorit';
+
+  @override
+  String get appleAlbumsNoFavorites => 'Tidak ada album favorit';
+
+  @override
+  String get appleAlbumFavorite => 'Tambahkan ke favorit';
+
+  @override
+  String get appleAlbumUnfavorite => 'Hapus dari favorit';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music tidak mengonfirmasi status favorit';
+
+  @override
+  String get appleAlbumAddLibrary => 'Tambahkan ke perpustakaan';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Hapus dari perpustakaan';
 }

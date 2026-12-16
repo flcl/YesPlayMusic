@@ -81,6 +81,7 @@
   "miniRepeatOne": "1曲リピート",
   "miniRepeatOff": "リピートオフ",
   "miniQueue": "再生キュー",
+  "miniLocatePlayingAlbum": "再生中のアルバムに移動",
   "miniOpenNowPlaying": "再生中画面を開く",
   "miniMute": "ミュート",
 

@@ -81,6 +81,7 @@
   "miniRepeatOne": "單曲重複播放",
   "miniRepeatOff": "不重複播放",
   "miniQueue": "播放佇列",
+  "miniLocatePlayingAlbum": "定位正在播放的專輯",
   "miniOpenNowPlaying": "開啟正在播放",
   "miniMute": "靜音",
 

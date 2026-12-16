@@ -32,9 +32,9 @@ void main() {
     expect(app.localMode, isTrue);
     expect(app.visibleTabs, [2, 3]);
     app.goTab(0);
-    expect(app.path, '/library/albums');
+    expect(app.path, AppState.vinylLibraryPath);
     app.goTab(1);
-    expect(app.path, '/library/albums');
+    expect(app.path, AppState.vinylLibraryPath);
   });
 
   test('换成本地时停在首页：换到音乐库', () {
@@ -44,7 +44,7 @@ void main() {
     app.goTab(0);
     expect(app.path, '/home');
     app.setSource('local');
-    expect(app.path, '/library/albums');
+    expect(app.path, AppState.vinylLibraryPath);
   });
 
   test('插件不提供 browse：没有发现，换过去回到首页', () {
@@ -57,7 +57,7 @@ void main() {
     expect(app.visibleTabs, [0, 2, 3]);
     expect(app.path, '/home');
     app.goTab(1);
-    expect(app.path, '/library/albums');
+    expect(app.path, AppState.vinylLibraryPath);
   });
 
   test('换源时回到新源的起始页，清掉历史', () {
@@ -65,7 +65,7 @@ void main() {
     expect(app.path, '/home');
     app.go('/album/x');
     app.setSource('bare');
-    expect(app.path, '/library/albums');
+    expect(app.path, AppState.vinylLibraryPath);
     expect(app.canBack, isFalse);
     expect(app.canForward, isFalse);
   });

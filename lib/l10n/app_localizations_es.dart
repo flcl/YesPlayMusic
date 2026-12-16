@@ -246,6 +246,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get miniQueue => 'Cola de reproducción';
 
   @override
+  String get miniLocatePlayingAlbum => 'Localizar el álbum en reproducción';
+
+  @override
   String get miniOpenNowPlaying => 'Abrir reproducción actual';
 
   @override
@@ -2219,4 +2222,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pluginDiagnosticsFailed => 'Falló';
+
+  @override
+  String get appleAlbumsFavoritesOnly => 'Solo favoritos';
+
+  @override
+  String get appleAlbumsNoFavorites => 'No hay álbumes favoritos';
+
+  @override
+  String get appleAlbumFavorite => 'Marcar álbum como favorito';
+
+  @override
+  String get appleAlbumUnfavorite => 'Quitar de favoritos';
+
+  @override
+  String get appleAlbumFavoriteUnconfirmed =>
+      'Apple Music no confirmó el estado del favorito';
+
+  @override
+  String get appleAlbumAddLibrary => 'Añadir a la biblioteca';
+
+  @override
+  String get appleAlbumRemoveLibrary => 'Eliminar de la biblioteca';
 }

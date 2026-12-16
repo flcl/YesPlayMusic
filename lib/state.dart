@@ -688,7 +688,11 @@ class AppState extends ChangeNotifier {
   void _pickStart() {
     final start = _startPath;
     _savePrefs({'start': start});
-    if (_stack.length == 1 && _stack.first != start) _stack[0] = start;
+    if (_stack.length == 1 &&
+        _stack.first != vinylLibraryPath &&
+        _stack.first != start) {
+      _stack[0] = start;
+    }
   }
 
   // Sections ("style:count") each source's home had last time; the skeleton is drawn from them while loading so the layout doesn't jump when content arrives.
@@ -1871,7 +1875,10 @@ class AppState extends ChangeNotifier {
   /// Apple's save/remove operation can invalidate the library before its
   /// write reply (or while a previous read is still in flight). Never replace
   /// the visible album shelf with an empty or half-paged snapshot.
-  void _refreshAppleLibrarySnapshot(PluginSource source, SourceLibrary visible) {
+  void _refreshAppleLibrarySnapshot(
+    PluginSource source,
+    SourceLibrary visible,
+  ) {
     final next = SourceLibrary()
       ..tracks = visible.tracks
       ..albums = visible.albums
@@ -1881,11 +1888,17 @@ class AppState extends ChangeNotifier {
     final account = cacheSpace(source.id);
     _libraries[source.id] = next;
     bool stale() =>
-        _disposed || _libraries[source.id] != next ||
+        _disposed ||
+        _libraries[source.id] != next ||
         account != cacheSpace(source.id);
     unawaited(
-      _loadPluginLibrary(source, next, true, stale, retainSnapshot: true)
-          .whenComplete(() => next.refreshing = false),
+      _loadPluginLibrary(
+        source,
+        next,
+        true,
+        stale,
+        retainSnapshot: true,
+      ).whenComplete(() => next.refreshing = false),
     );
   }
 
@@ -2032,10 +2045,11 @@ class AppState extends ChangeNotifier {
       required void Function(List<T> items) show,
     }) async {
       final key = '${cacheSpace(s.id)}/library/$name';
-      Iterable<Object?> withoutRemoved(List<Object?> rows) => name == 'albums'
-          ? _withoutRecentlyRemovedAppleAlbums(s, rows)
-          : rows;
-      final had = retainSnapshot ? null : (await cache.read(key, Policies.mine))?.data;
+      Iterable<Object?> withoutRemoved(List<Object?> rows) =>
+          name == 'albums' ? _withoutRecentlyRemovedAppleAlbums(s, rows) : rows;
+      final had = retainSnapshot
+          ? null
+          : (await cache.read(key, Policies.mine))?.data;
       if (stale()) return;
       lib.errors.remove(name);
       if (had is List) {
@@ -2142,7 +2156,8 @@ class AppState extends ChangeNotifier {
           } else {
             await _fillReleased(s, lib, stale);
           }
-          if (!stale() && sourceId == s.id &&
+          if (!stale() &&
+              sourceId == s.id &&
               (path.startsWith('/library') || path.startsWith('/coverflow'))) {
             _warmFavoriteLibrary();
           }
@@ -3899,6 +3914,19 @@ class AppState extends ChangeNotifier {
   }
 
   void clearQueue() {
+    final recent = track.ref;
+    if (recent != null &&
+        (recent.album.id.isNotEmpty || recent.album.name.isNotEmpty)) {
+      _lastVinylTrack = recent;
+      // The ordinary player snapshot covers restarts with an intact queue.
+      // Keep just the album reference when that snapshot is explicitly cleared.
+      _savePrefs({
+        'lastVinylAlbum': {
+          'source': recent.source,
+          'album': recent.album.toJson(),
+        },
+      });
+    }
     queue = [];
     index = 0;
     position = 0;
@@ -4610,7 +4638,8 @@ class AppState extends ChangeNotifier {
   ) => !_hasAppleMusicAlbumLibrary(source)
       ? rows
       : rows.where(
-          (row) => row is! Map ||
+          (row) =>
+              row is! Map ||
               !_recentlyRemovedAppleAlbum(source, '@${source.id}/${row['id']}'),
         );
 
@@ -4618,7 +4647,9 @@ class AppState extends ChangeNotifier {
       !_hasAppleMusicAlbumLibrary(source)
       ? albums
       : List.unmodifiable(
-          albums.where((album) => !_recentlyRemovedAppleAlbum(source, album.id)),
+          albums.where(
+            (album) => !_recentlyRemovedAppleAlbum(source, album.id),
+          ),
         );
 
   void _libraryAlbum(Source s, Album al, bool on) {
@@ -4637,8 +4668,9 @@ class AppState extends ChangeNotifier {
       } else {
         final now = DateTime.now();
         _appleAlbumRemovalUntil.removeWhere((_, until) => !now.isBefore(until));
-        _appleAlbumRemovalUntil['${cacheSpace(s.id)}/${al.id}'] =
-            now.add(const Duration(seconds: 60));
+        _appleAlbumRemovalUntil['${cacheSpace(s.id)}/${al.id}'] = now.add(
+          const Duration(seconds: 60),
+        );
         cache.mutate(
           '${cacheSpace(s.id)}/library/albums',
           Policies.mine,
@@ -4866,7 +4898,11 @@ class AppState extends ChangeNotifier {
   );
 
   LibraryDefaultTab get libraryDefaultTab => _libraryDefaultTab;
-  String get defaultLibraryPath => '/library/${_libraryDefaultTab.name}';
+  static const vinylLibraryPath = '/library/albums/vinyl';
+  static String libraryPath(String tab) =>
+      tab == 'albums' ? vinylLibraryPath : '/library/$tab';
+
+  String get defaultLibraryPath => libraryPath(_libraryDefaultTab.name);
 
   static LibraryDefaultTab _libraryDefaultTabOf(Object? v) => LibraryDefaultTab
       .values
@@ -4875,8 +4911,11 @@ class AppState extends ChangeNotifier {
   static String _initialStartPath() {
     final prefs = _prefs();
     final saved = prefs['start'] as String?;
-    if (saved == null || saved.startsWith('/library')) {
-      return '/library/${_libraryDefaultTabOf(prefs['libraryDefaultTab']).name}';
+    final tab = _libraryDefaultTabOf(prefs['libraryDefaultTab']);
+    if (tab == LibraryDefaultTab.albums ||
+        saved == null ||
+        saved.startsWith('/library')) {
+      return libraryPath(tab.name);
     }
     return saved;
   }
@@ -5132,8 +5171,71 @@ class AppState extends ChangeNotifier {
   final scrollMemory = ScrollRestorationStore();
 
   String shelfId = '';
-  LibraryAlbumSort _albumSort =
-      LibraryAlbumSort.fromPreference(_prefs()['albumSort']);
+
+  late m.Track? _lastVinylTrack = switch (_prefs()['lastVinylAlbum']) {
+    Map<String, Object?> json => m.Track.fromJson(json),
+    _ => null,
+  };
+
+  m.Track? get vinylOpeningTrack => track.ref ?? _lastVinylTrack;
+
+  /// A request from the vinyl mini-player, independent of spin/drag state.
+  final vinylLocateRequest = ValueNotifier<int>(0);
+
+  String? vinylAlbumFor(List<Album> albums, m.Track? song) {
+    if (song == null) return null;
+    final ref = song.album;
+    final prefix = '@${song.source}/';
+    final exact = song.source == 'local' ? ref.id : '$prefix${ref.id}';
+    if (ref.id.isNotEmpty && albums.any((a) => a.id == exact)) return exact;
+
+    // Apple can return a catalog ID for a playlist track but a distinct
+    // library ID for the same sleeve. Match a unique title + artwork asset,
+    // not a title alone (deluxe editions and reissues may share names).
+    if (song.source != 'apple-music-catalog' || ref.id.startsWith('l.')) {
+      return null;
+    }
+    String? artwork(String url) {
+      final uri = Uri.tryParse(url);
+      if (uri == null || !uri.host.endsWith('.mzstatic.com')) return null;
+      final segments = uri.pathSegments;
+      if (segments.length < 2) return null;
+      return segments.take(segments.length - 1).join('/');
+    }
+
+    final image = artwork(ref.imageUrl);
+    final title = ref.name.trim().toLowerCase();
+    if (image == null || title.isEmpty) return null;
+    final matches = albums
+        .where(
+          (a) =>
+              a.id.startsWith(prefix) &&
+              a.title.trim().toLowerCase() == title &&
+              artwork(a.cover) == image,
+        )
+        .take(2)
+        .toList();
+    return matches.length == 1 ? matches.single.id : null;
+  }
+
+  void locatePlayingVinyl() {
+    final albums = library?.albums ?? const <Album>[];
+    final id = vinylAlbumFor(albums, track.ref);
+    if (id == null) return;
+    if (favoriteAlbumsOnly &&
+        !orderedLibraryAlbums(albums).any((a) => a.id == id)) {
+      // The requested album is still present; only the filter is hiding it.
+      _favoriteOnly = false;
+      _favoriteFilterRequested = false;
+      _albumOrderInput = null;
+      notifyListeners();
+    }
+    vinylLocateRequest.value++;
+  }
+
+  LibraryAlbumSort _albumSort = LibraryAlbumSort.fromPreference(
+    _prefs()['albumSort'],
+  );
   LibraryAlbumSort get albumSort => _albumSort;
 
   void setAlbumSort(LibraryAlbumSort sort) {
@@ -5187,6 +5289,7 @@ class AppState extends ChangeNotifier {
     }
     return _albumOrder;
   }
+
   LibrarySongSort songSort = LibrarySongSort.added;
 
   PluginSource? albumFavoriteSource(String appAlbumId) {
@@ -5233,7 +5336,8 @@ class AppState extends ChangeNotifier {
         _favoriteListChecked == null ||
         split <= 1 ||
         !id.substring(split + 1).startsWith('l.') ||
-        !(_libraries[sourceId]?.albums.any((album) => album.id == id) ?? false)) {
+        !(_libraries[sourceId]?.albums.any((album) => album.id == id) ??
+            false)) {
       return null;
     }
     return _favoriteAlbumForFilter(id);
@@ -5401,7 +5505,8 @@ class AppState extends ChangeNotifier {
     _favoriteListAccount = cacheSpace(source.id);
     _favoriteListBusy = true;
     notifyListeners();
-    bool current() => !_disposed &&
+    bool current() =>
+        !_disposed &&
         generation == _favoriteListGeneration &&
         _sameFavoriteList;
     try {
@@ -5432,6 +5537,7 @@ class AppState extends ChangeNotifier {
       }
     }
   }
+
   bool songSortDescending = false;
 
   /// Saved albums (ids as used by [albumOf]).
@@ -5543,14 +5649,16 @@ class AppState extends ChangeNotifier {
       if (s != null && s.can(Op.saveAlbum)) {
         String? nextShelfId;
         final lib = _libraries[s.id];
-        if (!on && _hasAppleMusicAlbumLibrary(s) && s.id == sourceId &&
-            shelfId == al.id && lib != null) {
+        if (!on &&
+            _hasAppleMusicAlbumLibrary(s) &&
+            s.id == sourceId &&
+            shelfId == al.id &&
+            lib != null) {
           final visible = orderedLibraryAlbums(lib.albums);
           final index = visible.indexWhere((item) => item.id == al.id);
           if (index >= 0 && visible.length > 1) {
-            nextShelfId = visible[index < visible.length - 1
-                ? index + 1
-                : index - 1].id;
+            nextShelfId =
+                visible[index < visible.length - 1 ? index + 1 : index - 1].id;
           }
         }
         _albumSavePending[al.id] = on;
@@ -5641,6 +5749,7 @@ class AppState extends ChangeNotifier {
     cache.dispose();
     sources.closeAll();
     pos.dispose();
+    vinylLocateRequest.dispose();
     _playerSave?.cancel();
     super.dispose();
   }
