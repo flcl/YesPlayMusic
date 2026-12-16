@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart' show MatrixUtils;
+import 'package:flutter/widgets.dart' show Color, DecoratedBox, ShapeDecoration;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yesplaymusic/data.dart';
+import 'package:yesplaymusic/music/models.dart' as m;
 import 'package:yesplaymusic/pages/vinyl_shelf.dart';
 import 'package:yesplaymusic/shell.dart';
 import 'package:yesplaymusic/state.dart';
@@ -198,7 +200,12 @@ void main() {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final app = _VinylLibraryApp();
+      final app = _VinylLibraryApp()
+        ..queue = [
+          Track.of(
+            const m.Track(id: 'fixture', source: 'local', name: 'Track'),
+          ),
+        ];
       addTearDown(app.dispose);
       app.library.albums = const [
         Album(
@@ -219,6 +226,26 @@ void main() {
         tester.widget<MiniPlayer>(find.byType(MiniPlayer)).fadeBackground,
         isFalse,
       );
+      final volume = find.byType(VolumeSeg);
+      expect(tester.widget<VolumeSeg>(volume).shadow, isFalse);
+      expect(tester.widget<VolumeSeg>(volume).onCover, isFalse);
+      expect(tester.widget<VolumeSeg>(volume).fill.a, closeTo(0.13, 0.005));
+      Iterable<ShapeDecoration> playerShapes() => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(MiniPlayer),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((box) => box.decoration)
+          .whereType<ShapeDecoration>();
+      final surface = tester.widget<VolumeSeg>(volume).bg;
+      expect(surface, const Color.fromRGBO(0, 0, 0, 0.26));
+      expect(playerShapes().where((d) => d.color == surface), hasLength(6));
+      expect(
+        playerShapes().any((d) => d.shadows?.isNotEmpty ?? false),
+        isFalse,
+      );
       tester.view.physicalSize = const Size(2200, 900);
       await tester.pumpAndSettle();
       expect(tester.getRect(bg), const Rect.fromLTWH(0, 0, 2200, 900));
@@ -229,6 +256,8 @@ void main() {
         tester.widget<MiniPlayer>(find.byType(MiniPlayer)).fadeBackground,
         isTrue,
       );
+      expect(tester.widget<VolumeSeg>(volume).shadow, isTrue);
+      expect(playerShapes().any((d) => d.shadows?.isNotEmpty ?? false), isTrue);
       expect(tester.takeException(), isNull);
     },
   );

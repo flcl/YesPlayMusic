@@ -278,7 +278,9 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
             right: 0,
             bottom: 0,
             child: TipScope(
-              child: RepaintBoundary(child: MiniPlayer(fadeBackground: !vinyl)),
+              child: RepaintBoundary(
+                child: MiniPlayer(fadeBackground: !vinyl, translucent: vinyl),
+              ),
             ),
           ),
         ],
@@ -933,15 +935,19 @@ BoxShadow _segShadow(bool dark) => BoxShadow(
   spreadRadius: -8,
 );
 
+Color _miniSurface(bool hover) => ba(hover ? 0.38 : 0.26);
+Color get _miniFill => wa(0.13);
+
 class _Seg extends StatelessWidget {
   const _Seg({
     required this.width,
     required this.child,
     this.hover = false,
     this.onDark = false,
+    this.translucent = false,
   });
   final double width;
-  final bool hover, onDark;
+  final bool hover, onDark, translucent;
   final Widget child;
 
   @override
@@ -953,9 +959,11 @@ class _Seg extends StatelessWidget {
       height: 64,
       decoration: squircle(
         22,
-        color: hover ? pal.hover : pal.floating,
-        shadows: [_segShadow(pal.dark)],
-        side: pal.dark ? null : BorderSide(color: ba(0.06)),
+        color: translucent
+            ? _miniSurface(hover)
+            : (hover ? pal.hover : pal.floating),
+        shadows: translucent ? null : [_segShadow(pal.dark)],
+        side: translucent || pal.dark ? null : BorderSide(color: ba(0.06)),
       ),
       child: child,
     );
@@ -968,12 +976,13 @@ class MiniPlayer extends StatefulWidget {
     this.onDark = false,
     this.collapse = false,
     this.fadeBackground = true,
+    this.translucent = false,
   });
 
   /// Clear space below page controls, including the fade above the bar.
   static const bottomInset = 110.0;
 
-  final bool onDark, fadeBackground;
+  final bool onDark, fadeBackground, translucent;
 
   /// In Coverflow, "Collapse" is added at the far left (final v33); with an empty queue only this part remains
   final bool collapse;
@@ -986,7 +995,8 @@ class _MiniPlayerState extends State<MiniPlayer> {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    final onDark = widget.onDark;
+    final translucent = widget.translucent;
+    final onDark = widget.onDark || translucent;
     final pal = onDark ? Palette.darkPalette : P;
     final fade = onDark ? black : P.ground;
     final collapseSeg = _IconSeg(
@@ -994,6 +1004,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
       tip: context.l10n.actionCollapse,
       color: pal.ink,
       onDark: onDark,
+      translucent: translucent,
       onTap: app.back,
     );
     // Hidden when the queue is empty (final · empty state); Coverflow keeps the collapse button
@@ -1046,10 +1057,15 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       collapseSeg,
                       const SizedBox(width: 6),
                     ],
-                    _NowSeg(onDark: onDark),
+                    _NowSeg(onDark: onDark, translucent: translucent),
                     const SizedBox(width: 6),
                     // Progress repaints stay inside this section
-                    RepaintBoundary(child: _LyricSeg(onDark: onDark)),
+                    RepaintBoundary(
+                      child: _LyricSeg(
+                        onDark: onDark,
+                        translucent: translucent,
+                      ),
+                    ),
                     const SizedBox(width: 6),
                     _IconSeg(
                       icon: 'shuffle',
@@ -1059,10 +1075,11 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       color: app.shuffle ? accent : pal.muted,
                       dot: app.shuffle,
                       onDark: onDark,
+                      translucent: translucent,
                       onTap: app.toggleShuffle,
                     ),
                     const SizedBox(width: 6),
-                    _ControlsSeg(onDark: onDark),
+                    _ControlsSeg(onDark: onDark, translucent: translucent),
                     const SizedBox(width: 6),
                     _IconSeg(
                       icon: app.repeatMode == LoopMode.one
@@ -1078,6 +1095,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                           : pal.muted,
                       dot: app.repeatMode != LoopMode.off,
                       onDark: onDark,
+                      translucent: translucent,
                       onTap: app.toggleRepeat,
                     ),
                     const SizedBox(width: 6),
@@ -1085,9 +1103,11 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       width: 52,
                       base: 64,
                       radius: 22,
-                      bg: pal.floating,
-                      fill: pal.dark ? wa(0.18) : ba(0.1),
-                      shadow: true,
+                      bg: translucent ? _miniSurface(false) : pal.floating,
+                      fill: translucent
+                          ? _miniFill
+                          : (pal.dark ? wa(0.18) : ba(0.1)),
+                      shadow: !translucent,
                       forceDark: onDark,
                     ),
                     const SizedBox(width: 6),
@@ -1096,6 +1116,7 @@ class _MiniPlayerState extends State<MiniPlayer> {
                       tip: context.l10n.miniQueue,
                       color: pal.ink,
                       onDark: onDark,
+                      translucent: translucent,
                       onTap: () => app.openNowPlaying(NpTab.queue),
                     ),
                   ],
@@ -1117,10 +1138,11 @@ class _IconSeg extends StatelessWidget {
     required this.onTap,
     this.dot = false,
     this.onDark = false,
+    this.translucent = false,
   });
   final String icon, tip;
   final Color color;
-  final bool dot, onDark;
+  final bool dot, onDark, translucent;
   final VoidCallback onTap;
 
   @override
@@ -1132,6 +1154,7 @@ class _IconSeg extends StatelessWidget {
         width: 52,
         hover: h,
         onDark: onDark,
+        translucent: translucent,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -1164,8 +1187,8 @@ class _IconSeg extends StatelessWidget {
 }
 
 class _NowSeg extends StatelessWidget {
-  const _NowSeg({this.onDark = false});
-  final bool onDark;
+  const _NowSeg({this.onDark = false, this.translucent = false});
+  final bool onDark, translucent;
 
   @override
   Widget build(BuildContext context) {
@@ -1180,6 +1203,7 @@ class _NowSeg extends StatelessWidget {
         width: 264,
         hover: h,
         onDark: onDark,
+        translucent: translucent,
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Row(
@@ -1376,8 +1400,8 @@ class HeartButton extends StatelessWidget {
 
 /// The progress bar section: played part is translucent white; a purple line at the edge for hover preview and dragging.
 class _LyricSeg extends StatefulWidget {
-  const _LyricSeg({this.onDark = false});
-  final bool onDark;
+  const _LyricSeg({this.onDark = false, this.translucent = false});
+  final bool onDark, translucent;
 
   @override
   State<_LyricSeg> createState() => _LyricSegState();
@@ -1437,7 +1461,9 @@ class _LyricSegState extends State<_LyricSeg> {
     return Container(
       width: w,
       height: 64,
-      decoration: squircle(22, shadows: [_segShadow(pal.dark)]),
+      decoration: widget.translucent
+          ? null
+          : squircle(22, shadows: [_segShadow(pal.dark)]),
       // The position ticks 10× a second; rebuild only when the shown second,
       // played pixel or lyric line changes
       child: ValueListenableBuilder<(int, int, int)>(
@@ -1469,7 +1495,9 @@ class _LyricSegState extends State<_LyricSeg> {
                 child: ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(22),
                   child: Container(
-                    color: pal.floating,
+                    color: widget.translucent
+                        ? _miniSurface(false)
+                        : pal.floating,
                     child: Stack(
                       children: [
                         Positioned(
@@ -1478,7 +1506,9 @@ class _LyricSegState extends State<_LyricSeg> {
                           bottom: 0,
                           width: w * prog,
                           child: Container(
-                            color: pal.dark ? wa(0.18) : ba(0.08),
+                            color: widget.translucent
+                                ? _miniFill
+                                : (pal.dark ? wa(0.18) : ba(0.08)),
                           ),
                         ),
                         if (at != null && !dragging && at > prog)
@@ -1597,8 +1627,8 @@ class _LyricSegState extends State<_LyricSeg> {
 const _lyricAnim = Duration(milliseconds: 260);
 
 class _ControlsSeg extends StatelessWidget {
-  const _ControlsSeg({this.onDark = false});
-  final bool onDark;
+  const _ControlsSeg({this.onDark = false, this.translucent = false});
+  final bool onDark, translucent;
 
   @override
   Widget build(BuildContext context) {
@@ -1614,7 +1644,9 @@ class _ControlsSeg extends StatelessWidget {
         alignment: Alignment.center,
         decoration: squircle(
           22,
-          color: h ? pal.hover : const Color(0x00000000),
+          color: h
+              ? (translucent ? ba(0.12) : pal.hover)
+              : const Color(0x00000000),
         ),
         child: PressScale(
           pressed: p,
@@ -1633,6 +1665,7 @@ class _ControlsSeg extends StatelessWidget {
     return _Seg(
       width: 156,
       onDark: onDark,
+      translucent: translucent,
       child: Row(
         children: [
           btn('previous', context.l10n.actionPrev, 24, app.prev),
