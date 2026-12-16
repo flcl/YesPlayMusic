@@ -90,7 +90,12 @@ class _AlbumPageState extends State<AlbumPage> {
     }
     final saved = app.isAlbumSaved(al);
     final favoriteSource = app.albumFavoriteSource(al.id);
-    final kind = al.kind.isEmpty ? l.albumKindAlbum : al.kind;
+    final kind = switch (al.kind.trim().toLowerCase()) {
+      'single' => l.albumKindSingle,
+      'ep' => 'EP',
+      'compilation' => l.albumKindCompilation,
+      _ => l.albumKindAlbum,
+    };
     final rows = [
       for (final t in app.albumTracks(al.id) ?? const <Track>[]) (t, ''),
     ];
