@@ -190,6 +190,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get actionLoadMore => 'Загрузить ещё';
 
   @override
+  String get appleReleaseTitle => 'Новые релизы';
+
+  @override
+  String get appleReleaseRecent => 'Недавние';
+
+  @override
+  String get appleReleaseWeekly => 'На этой неделе';
+
+  @override
+  String get appleReleaseJazz => 'Джаз';
+
+  @override
+  String get appleReleaseUpcoming => 'Скоро';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Открыть в Apple Music';
+
+  @override
   String get stateLoading => 'Загрузка…';
 
   @override

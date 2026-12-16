@@ -61,6 +61,12 @@
   "actionManagePlugins": "Eklentileri Yönet",
   "actionGoSearch": "Aramaya Git",
   "actionLoadMore": "Daha Fazla Yükle",
+  "appleReleaseTitle": "Yeni Çıkanlar",
+  "appleReleaseRecent": "Son Çıkanlar",
+  "appleReleaseWeekly": "Bu Hafta",
+  "appleReleaseJazz": "Caz",
+  "appleReleaseUpcoming": "Yakında",
+  "appleReleaseOpenOriginal": "Apple Music’te aç",
 
   "stateLoading": "Yükleniyor…",
   "stateLoadingShort": "Yükleniyor…",

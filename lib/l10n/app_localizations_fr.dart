@@ -190,6 +190,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get actionLoadMore => 'Charger plus';
 
   @override
+  String get appleReleaseTitle => 'Nouveautés';
+
+  @override
+  String get appleReleaseRecent => 'Récentes';
+
+  @override
+  String get appleReleaseWeekly => 'Cette semaine';
+
+  @override
+  String get appleReleaseJazz => 'Jazz';
+
+  @override
+  String get appleReleaseUpcoming => 'À venir';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Ouvrir dans Apple Music';
+
+  @override
   String get stateLoading => 'Chargement…';
 
   @override

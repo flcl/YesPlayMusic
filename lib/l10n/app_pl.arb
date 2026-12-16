@@ -61,6 +61,12 @@
   "actionManagePlugins": "Zarządzaj wtyczkami",
   "actionGoSearch": "Przejdź do szukania",
   "actionLoadMore": "Wczytaj więcej",
+  "appleReleaseTitle": "Nowe wydania",
+  "appleReleaseRecent": "Najnowsze",
+  "appleReleaseWeekly": "W tym tygodniu",
+  "appleReleaseJazz": "Jazz",
+  "appleReleaseUpcoming": "Wkrótce",
+  "appleReleaseOpenOriginal": "Otwórz w Apple Music",
 
   "stateLoading": "Ładowanie…",
   "stateLoadingShort": "Ładowanie…",

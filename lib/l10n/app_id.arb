@@ -61,6 +61,12 @@
   "actionManagePlugins": "Kelola plugin",
   "actionGoSearch": "Ke Pencarian",
   "actionLoadMore": "Muat lainnya",
+  "appleReleaseTitle": "Rilisan Baru",
+  "appleReleaseRecent": "Terbaru",
+  "appleReleaseWeekly": "Minggu Ini",
+  "appleReleaseJazz": "Jazz",
+  "appleReleaseUpcoming": "Segera Hadir",
+  "appleReleaseOpenOriginal": "Buka di Apple Music",
 
   "stateLoading": "Memuat…",
   "stateLoadingShort": "Memuat…",

@@ -487,6 +487,42 @@ abstract class AppLocalizations {
   /// **'加载更多'**
   String get actionLoadMore;
 
+  /// Title of the Apple Music new releases page
+  ///
+  /// In zh, this message translates to:
+  /// **'新发行'**
+  String get appleReleaseTitle;
+
+  /// Recent editorial releases tab
+  ///
+  /// In zh, this message translates to:
+  /// **'新近'**
+  String get appleReleaseRecent;
+
+  /// Weekly editorial releases tab
+  ///
+  /// In zh, this message translates to:
+  /// **'本周'**
+  String get appleReleaseWeekly;
+
+  /// Jazz releases tab
+  ///
+  /// In zh, this message translates to:
+  /// **'爵士'**
+  String get appleReleaseJazz;
+
+  /// Upcoming releases tab
+  ///
+  /// In zh, this message translates to:
+  /// **'即将'**
+  String get appleReleaseUpcoming;
+
+  /// Open the active editorial collection in Apple Music
+  ///
+  /// In zh, this message translates to:
+  /// **'Apple Music 原页'**
+  String get appleReleaseOpenOriginal;
+
   /// No description provided for @stateLoading.
   ///
   /// In zh, this message translates to:

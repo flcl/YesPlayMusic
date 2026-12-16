@@ -190,6 +190,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionLoadMore => 'Muat lainnya';
 
   @override
+  String get appleReleaseTitle => 'Rilisan Baru';
+
+  @override
+  String get appleReleaseRecent => 'Terbaru';
+
+  @override
+  String get appleReleaseWeekly => 'Minggu Ini';
+
+  @override
+  String get appleReleaseJazz => 'Jazz';
+
+  @override
+  String get appleReleaseUpcoming => 'Segera Hadir';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Buka di Apple Music';
+
+  @override
   String get stateLoading => 'Memuat…';
 
   @override

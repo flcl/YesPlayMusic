@@ -61,6 +61,12 @@
   "actionManagePlugins": "플러그인 관리",
   "actionGoSearch": "검색으로 이동",
   "actionLoadMore": "더 불러오기",
+  "appleReleaseTitle": "새로운 발매",
+  "appleReleaseRecent": "최근",
+  "appleReleaseWeekly": "이번 주",
+  "appleReleaseJazz": "재즈",
+  "appleReleaseUpcoming": "발매 예정",
+  "appleReleaseOpenOriginal": "Apple Music에서 열기",
 
   "stateLoading": "불러오는 중…",
   "stateLoadingShort": "로딩 중…",

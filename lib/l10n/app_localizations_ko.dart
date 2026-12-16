@@ -190,6 +190,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get actionLoadMore => '더 불러오기';
 
   @override
+  String get appleReleaseTitle => '새로운 발매';
+
+  @override
+  String get appleReleaseRecent => '최근';
+
+  @override
+  String get appleReleaseWeekly => '이번 주';
+
+  @override
+  String get appleReleaseJazz => '재즈';
+
+  @override
+  String get appleReleaseUpcoming => '발매 예정';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Apple Music에서 열기';
+
+  @override
   String get stateLoading => '불러오는 중…';
 
   @override

@@ -190,6 +190,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get actionLoadMore => '加载更多';
 
   @override
+  String get appleReleaseTitle => '新发行';
+
+  @override
+  String get appleReleaseRecent => '新近';
+
+  @override
+  String get appleReleaseWeekly => '本周';
+
+  @override
+  String get appleReleaseJazz => '爵士';
+
+  @override
+  String get appleReleaseUpcoming => '即将';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Apple Music 原页';
+
+  @override
   String get stateLoading => '正在加载…';
 
   @override
@@ -2361,6 +2379,24 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get actionLoadMore => '載入更多';
+
+  @override
+  String get appleReleaseTitle => '新發行';
+
+  @override
+  String get appleReleaseRecent => '近期';
+
+  @override
+  String get appleReleaseWeekly => '本週';
+
+  @override
+  String get appleReleaseJazz => '爵士';
+
+  @override
+  String get appleReleaseUpcoming => '即將';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Apple Music 原始頁面';
 
   @override
   String get stateLoading => '正在載入…';

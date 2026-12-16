@@ -61,6 +61,12 @@
   "actionManagePlugins": "Quản lý plugin",
   "actionGoSearch": "Đi tới Tìm kiếm",
   "actionLoadMore": "Tải thêm",
+  "appleReleaseTitle": "Phát hành mới",
+  "appleReleaseRecent": "Gần đây",
+  "appleReleaseWeekly": "Tuần này",
+  "appleReleaseJazz": "Jazz",
+  "appleReleaseUpcoming": "Sắp ra mắt",
+  "appleReleaseOpenOriginal": "Mở trong Apple Music",
 
   "stateLoading": "Đang tải…",
   "stateLoadingShort": "Đang tải…",

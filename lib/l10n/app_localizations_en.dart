@@ -190,6 +190,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionLoadMore => 'Load More';
 
   @override
+  String get appleReleaseTitle => 'New Releases';
+
+  @override
+  String get appleReleaseRecent => 'Recent';
+
+  @override
+  String get appleReleaseWeekly => 'This Week';
+
+  @override
+  String get appleReleaseJazz => 'Jazz';
+
+  @override
+  String get appleReleaseUpcoming => 'Upcoming';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Open in Apple Music';
+
+  @override
   String get stateLoading => 'Loading…';
 
   @override

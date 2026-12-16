@@ -61,6 +61,12 @@
   "actionManagePlugins": "Gestionar plugins",
   "actionGoSearch": "Ir a buscar",
   "actionLoadMore": "Cargar más",
+  "appleReleaseTitle": "Novedades",
+  "appleReleaseRecent": "Recientes",
+  "appleReleaseWeekly": "Esta semana",
+  "appleReleaseJazz": "Jazz",
+  "appleReleaseUpcoming": "Próximamente",
+  "appleReleaseOpenOriginal": "Abrir en Apple Music",
 
   "stateLoading": "Cargando…",
   "stateLoadingShort": "Cargando…",

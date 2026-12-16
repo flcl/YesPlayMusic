@@ -76,6 +76,30 @@
   "actionManagePlugins": "管理插件",
   "actionGoSearch": "去搜索",
   "actionLoadMore": "加载更多",
+  "appleReleaseTitle": "新发行",
+  "@appleReleaseTitle": {
+    "description": "Title of the Apple Music new releases page"
+  },
+  "appleReleaseRecent": "新近",
+  "@appleReleaseRecent": {
+    "description": "Recent editorial releases tab"
+  },
+  "appleReleaseWeekly": "本周",
+  "@appleReleaseWeekly": {
+    "description": "Weekly editorial releases tab"
+  },
+  "appleReleaseJazz": "爵士",
+  "@appleReleaseJazz": {
+    "description": "Jazz releases tab"
+  },
+  "appleReleaseUpcoming": "即将",
+  "@appleReleaseUpcoming": {
+    "description": "Upcoming releases tab"
+  },
+  "appleReleaseOpenOriginal": "Apple Music 原页",
+  "@appleReleaseOpenOriginal": {
+    "description": "Open the active editorial collection in Apple Music"
+  },
 
   "stateLoading": "正在加载…",
   "stateLoadingShort": "加载中…",

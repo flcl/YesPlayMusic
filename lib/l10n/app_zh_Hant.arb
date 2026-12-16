@@ -61,6 +61,12 @@
   "actionManagePlugins": "管理外掛",
   "actionGoSearch": "前往搜尋",
   "actionLoadMore": "載入更多",
+  "appleReleaseTitle": "新發行",
+  "appleReleaseRecent": "近期",
+  "appleReleaseWeekly": "本週",
+  "appleReleaseJazz": "爵士",
+  "appleReleaseUpcoming": "即將",
+  "appleReleaseOpenOriginal": "Apple Music 原始頁面",
 
   "stateLoading": "正在載入…",
   "stateLoadingShort": "載入中…",

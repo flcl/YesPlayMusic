@@ -61,6 +61,12 @@
   "actionManagePlugins": "จัดการปลั๊กอิน",
   "actionGoSearch": "ไปที่ค้นหา",
   "actionLoadMore": "โหลดเพิ่มเติม",
+  "appleReleaseTitle": "เพลงออกใหม่",
+  "appleReleaseRecent": "ล่าสุด",
+  "appleReleaseWeekly": "สัปดาห์นี้",
+  "appleReleaseJazz": "แจ๊ส",
+  "appleReleaseUpcoming": "เร็ว ๆ นี้",
+  "appleReleaseOpenOriginal": "เปิดใน Apple Music",
 
   "stateLoading": "กำลังโหลด…",
   "stateLoadingShort": "กำลังโหลด…",

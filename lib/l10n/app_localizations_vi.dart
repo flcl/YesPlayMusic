@@ -190,6 +190,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get actionLoadMore => 'Tải thêm';
 
   @override
+  String get appleReleaseTitle => 'Phát hành mới';
+
+  @override
+  String get appleReleaseRecent => 'Gần đây';
+
+  @override
+  String get appleReleaseWeekly => 'Tuần này';
+
+  @override
+  String get appleReleaseJazz => 'Jazz';
+
+  @override
+  String get appleReleaseUpcoming => 'Sắp ra mắt';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Mở trong Apple Music';
+
+  @override
   String get stateLoading => 'Đang tải…';
 
   @override

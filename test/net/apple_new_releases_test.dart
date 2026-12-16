@@ -92,4 +92,70 @@ void main() {
       throwsFormatException,
     );
   });
+  test('discovers weekly and upcoming independently of the recent room', () {
+    final html = page({
+      'sections': [
+        shelf('3', '新近发布', 'https://music.apple.com/cn/room/3'),
+        shelf('4', '本周新发行', 'https://music.apple.com/cn/room/4'),
+        shelf('5', '即将发布', 'https://music.apple.com/cn/room/5'),
+      ],
+    });
+    expect(
+      findAppleNewReleasesRoom(html, AppleReleaseSection.weekly)?.path,
+      '/cn/room/4',
+    );
+    expect(
+      findAppleNewReleasesRoom(html, AppleReleaseSection.upcoming)?.path,
+      '/cn/room/5',
+    );
+  });
+
+  test(
+    'catalog continuation only accepts a forward cursor for the same room',
+    () {
+      final room = Uri.parse('https://music.apple.com/cn/room/3');
+      final data = [
+        {
+          'id': '8',
+          'type': 'albums',
+          'attributes': {'name': 'First', 'artistName': 'Artist'},
+        },
+        {
+          'id': '8',
+          'type': 'albums',
+          'attributes': {'name': 'Duplicate'},
+        },
+        {
+          'id': '5',
+          'type': 'songs',
+          'attributes': {'name': 'Song'},
+        },
+      ];
+      const next = '/v1/editorial/cn/rooms/3/contents?offset=200';
+      final result = parseAppleReleaseCatalog(
+        {'data': data, 'next': next},
+        room,
+        100,
+      );
+      expect(result.nextOffset, 200);
+      expect(result.albums.single.id, 'cn:8');
+      expect(result.albums.single.artists.single.name, 'Artist');
+      expect(result.append(result).albums, hasLength(1));
+      for (final invalid in [
+        '/v1/editorial/cn/rooms/3/contents?offset=100',
+        '/v1/editorial/cn/rooms/4/contents?offset=200',
+        'https://music.apple.com$next',
+        '//not-apple.example$next',
+      ]) {
+        expect(
+          parseAppleReleaseCatalog(
+            {'data': data, 'next': invalid},
+            room,
+            100,
+          ).nextOffset,
+          isNull,
+        );
+      }
+    },
+  );
 }

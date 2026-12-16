@@ -950,7 +950,7 @@ class _CategoryCardsState extends State<CategoryCards> {
 
   List<Widget> _cards() => [
     for (final (i, x) in widget.items.indexed)
-      _GroupCard(
+      CategoryNavCard(
         key: i == widget.selected ? _on : null,
         item: x,
         on: i == widget.selected,
@@ -1050,8 +1050,8 @@ Color categoryDot(String name, {bool onInk = false}) {
 }
 
 /// A category card: colored dot + name, 48 high, radius 14.
-class _GroupCard extends StatelessWidget {
-  const _GroupCard({
+class CategoryNavCard extends StatelessWidget {
+  const CategoryNavCard({
     super.key,
     required this.item,
     required this.on,

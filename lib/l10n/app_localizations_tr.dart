@@ -190,6 +190,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get actionLoadMore => 'Daha Fazla Yükle';
 
   @override
+  String get appleReleaseTitle => 'Yeni Çıkanlar';
+
+  @override
+  String get appleReleaseRecent => 'Son Çıkanlar';
+
+  @override
+  String get appleReleaseWeekly => 'Bu Hafta';
+
+  @override
+  String get appleReleaseJazz => 'Caz';
+
+  @override
+  String get appleReleaseUpcoming => 'Yakında';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Apple Music’te aç';
+
+  @override
   String get stateLoading => 'Yükleniyor…';
 
   @override

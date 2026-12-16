@@ -5,14 +5,16 @@ const appleFavoriteModule = 'scott-album-favorites.mjs';
 const appleFavoriteStatusOp = 'customAlbumFavorite';
 const appleFavoriteListOp = 'customFavoriteAlbums';
 const appleFavoriteSetOp = 'customSetAlbumFavorite';
+const appleEditorialReleaseOp = 'customAppleEditorialReleasePage';
 
 const appleFavoritesEntrySource = r'''
 export * from "./index.mjs";
-export { customAlbumFavorite, customFavoriteAlbums, customSetAlbumFavorite } from "./scott-album-favorites.mjs";
+export { customAlbumFavorite, customFavoriteAlbums, customSetAlbumFavorite, customAppleEditorialReleasePage } from "./scott-album-favorites.mjs";
 ''';
 
 const appleFavoritesSource = r'''
 import { error, personalClient } from "./account.mjs";
+import { requestApple, publicCatalog } from "./apple-api.mjs";
 import { parseCatalogId } from "./catalog.mjs";
 import { findLibraryId } from "./library.mjs";
 
@@ -102,5 +104,36 @@ export async function customSetAlbumFavorite({ id, on }) {
   }
   // Accepted is not confirmed. The app reconciles the actual state later.
   return on;
+}
+
+export async function customAppleEditorialReleasePage({ room, offset = 0, jazz = false } = {}) {
+  if (!/^\d{1,15}$/.test(room ?? "") || !Number.isInteger(offset) ||
+      offset < 0 || offset > 9999 || typeof jazz !== "boolean") {
+    throw new Error("Invalid editorial page.");
+  }
+  // Public catalog only. No Apple Music session or media-user-token is sent.
+  const signal = AbortSignal.timeout(15000);
+  const root = await requestApple(
+    "https://amp-api.music.apple.com/v1/editorial/cn/rooms/" + room +
+      "/contents?l=zh-Hans-CN&offset=" + offset, { signal }
+  );
+  if (!jazz) return root;
+
+  // The mainland Jazz editor curates new songs. Follow their catalog album
+  // links, then request the actual CN album cards rather than showing song titles.
+  const ids = [...new Set((root?.data ?? []).flatMap(item => {
+    if (item.type !== "songs") return [];
+    const href = item.attributes?.url ?? "";
+    const a = href.match(/^https:\/\/music\.apple\.com\/cn\/album\/(?:[^/?]+\/)?(\d+)(?:\?|$)/);
+    return a ? [a[1]] : [];
+  }))];
+  const requests = [];
+  for (let i = 0; i < ids.length; i += 25) {
+    requests.push(publicCatalog("/v1/catalog/cn/albums?l=zh-Hans-CN&ids=" +
+      ids.slice(i, i + 25).join(","), { signal }));
+  }
+  const result = await Promise.all(requests);
+  const byId = new Map(result.flatMap(page => (page?.data ?? []).map(a => [a.id, a])));
+  return { data: ids.map(id => byId.get(id)).filter(Boolean), next: root?.next };
 }
 ''';

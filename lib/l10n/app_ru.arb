@@ -61,6 +61,12 @@
   "actionManagePlugins": "Управление плагинами",
   "actionGoSearch": "Перейти к поиску",
   "actionLoadMore": "Загрузить ещё",
+  "appleReleaseTitle": "Новые релизы",
+  "appleReleaseRecent": "Недавние",
+  "appleReleaseWeekly": "На этой неделе",
+  "appleReleaseJazz": "Джаз",
+  "appleReleaseUpcoming": "Скоро",
+  "appleReleaseOpenOriginal": "Открыть в Apple Music",
 
   "stateLoading": "Загрузка…",
   "stateLoadingShort": "Загрузка…",

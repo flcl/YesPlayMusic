@@ -190,6 +190,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get actionLoadMore => 'もっと読み込む';
 
   @override
+  String get appleReleaseTitle => '新着リリース';
+
+  @override
+  String get appleReleaseRecent => '最近';
+
+  @override
+  String get appleReleaseWeekly => '今週';
+
+  @override
+  String get appleReleaseJazz => 'ジャズ';
+
+  @override
+  String get appleReleaseUpcoming => '近日公開';
+
+  @override
+  String get appleReleaseOpenOriginal => 'Apple Musicで開く';
+
+  @override
   String get stateLoading => '読み込み中…';
 
   @override

@@ -190,6 +190,24 @@ class AppLocalizationsTh extends AppLocalizations {
   String get actionLoadMore => 'โหลดเพิ่มเติม';
 
   @override
+  String get appleReleaseTitle => 'เพลงออกใหม่';
+
+  @override
+  String get appleReleaseRecent => 'ล่าสุด';
+
+  @override
+  String get appleReleaseWeekly => 'สัปดาห์นี้';
+
+  @override
+  String get appleReleaseJazz => 'แจ๊ส';
+
+  @override
+  String get appleReleaseUpcoming => 'เร็ว ๆ นี้';
+
+  @override
+  String get appleReleaseOpenOriginal => 'เปิดใน Apple Music';
+
+  @override
   String get stateLoading => 'กำลังโหลด…';
 
   @override

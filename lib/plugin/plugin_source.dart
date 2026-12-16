@@ -235,6 +235,7 @@ class PluginSource extends Source {
     Op.suggest, Op.library, Op.recent, Op.played, Op.liked, Op.isLiked, Op.like,
     Op.album, Op.artist, Op.saveAlbum, Op.followArtist, Op.savedAlbums,
     appleFavoriteStatusOp, appleFavoriteListOp, appleFavoriteSetOp,
+    appleEditorialReleaseOp,
     Op.playlists, Op.playlist, Op.savePlaylist, Op.createPlaylist,
     Op.renamePlaylist, Op.deletePlaylist, Op.addToPlaylist,
     Op.removeFromPlaylist, Op.movePlaylistTrack, Op.lyrics, Op.stream,

@@ -61,6 +61,12 @@
   "actionManagePlugins": "Plug-ins beheren",
   "actionGoSearch": "Naar Zoeken",
   "actionLoadMore": "Meer laden",
+  "appleReleaseTitle": "Nieuwe releases",
+  "appleReleaseRecent": "Recent",
+  "appleReleaseWeekly": "Deze week",
+  "appleReleaseJazz": "Jazz",
+  "appleReleaseUpcoming": "Binnenkort",
+  "appleReleaseOpenOriginal": "Open in Apple Music",
 
   "stateLoading": "Laden…",
   "stateLoadingShort": "Laden…",
